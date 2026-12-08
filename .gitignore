@@ -1,0 +1,8 @@
+/dist/
+/camsweep
+*.exe
+*.test
+*.out
+app/build/bin/
+app/frontend/node_modules/
+app/frontend/dist/
