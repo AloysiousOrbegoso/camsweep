@@ -90,6 +90,8 @@ func Run(ctx context.Context, opts Options) (*Result, error) {
 		return nil, err
 	}
 	res := &Result{Info: info, Plan: plan, Started: started, Warnings: dres.Warnings}
+	// discover.Run already warned if the deadline passed during discovery.
+	expiredInDiscovery := ctx.Err() != nil
 
 	devices := make([]Device, len(dres.Hosts))
 	var toProbe []int
@@ -104,7 +106,7 @@ func Run(ctx context.Context, opts Options) (*Result, error) {
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return nil, ctx.Err()
 	}
-	if stopped && len(dres.Warnings) == 0 {
+	if stopped && !expiredInDiscovery {
 		res.Warnings = append(res.Warnings,
 			"The scan hit its time limit before every device was checked, so some details may be missing. Try a longer --timeout.")
 	}
