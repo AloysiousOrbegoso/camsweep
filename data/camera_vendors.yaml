@@ -8,40 +8,38 @@
 #   strong  makes cameras or video recorders
 #   medium  chips or platforms common in cheap cameras, but also in plugs and bulbs
 #   low     general brands that also sell cameras
+#
+# Checked against the IEEE registry (December 2026). Not in the registry, so not
+# listed: XiongMai, Imou, Foscam, Eufy/Anker, Anyka, Fullhan, Grain Media. Their
+# devices can still be recognised by ports, web pages, UPnP or ONVIF answers.
+# Patterns are narrowed where a short name also matched unrelated companies.
 vendors:
   # strong
   - {name: Hikvision, category: strong, match: ["Hikvision"]}
-  - {name: Dahua,     category: strong, match: ["Dahua"]}
-  - {name: XiongMai,  category: strong, match: ["Xiongmai"]}
+  - {name: Dahua,     category: strong, match: ["Zhejiang Dahua"]}  # not "Shanghai Dahua Scale Factory"
   - {name: Uniview,   category: strong, match: ["Uniview"]}
   - {name: Ezviz,     category: strong, match: ["Ezviz"]}
-  - {name: Imou,      category: strong, match: ["Imou"]}
   - {name: Reolink,   category: strong, match: ["Reolink"]}
   - {name: Amcrest,   category: strong, match: ["Amcrest"]}
-  - {name: Foscam,    category: strong, match: ["Foscam"]}
   - {name: Wyze,      category: strong, match: ["Wyze"]}
   - {name: Arlo,      category: strong, match: ["Arlo"]}
-  - {name: Blink,     category: strong, match: ["Blink"]}
-  - {name: Ring,      category: strong, match: ["Ring"]}
-  - {name: Eufy,      category: strong, match: ["Anker"]}
+  - {name: Blink,     category: strong, match: ["Blink by Amazon"]}  # not "Blink Services AB"
+  - {name: Ring,      category: strong, match: ["Ring LLC"]}  # not "Ring Access", "Triple Ring"
   - {name: Axis,      category: strong, match: ["Axis Communications"]}
-  - {name: Hanwha,    category: strong, match: ["Hanwha"]}
+  - {name: Hanwha,    category: strong, match: ["Hanwha Vision", "Samsung Techwin"]}  # Samsung Techwin is Hanwha Vision's former name
   - {name: Vivotek,   category: strong, match: ["Vivotek"]}
-  - {name: Lorex,     category: strong, match: ["Lorex"]}
+  - {name: Lorex,     category: strong, match: ["Lorex Technology"]}  # not "Jorex Lorex India"
   - {name: Swann,     category: strong, match: ["Swann"]}
   # medium
   - {name: Tuya,        category: medium, match: ["Tuya"]}
   - {name: Espressif,   category: medium, match: ["Espressif"]}
   - {name: Realtek,     category: medium, match: ["Realtek"]}
   - {name: Ingenic,     category: medium, match: ["Ingenic"]}
-  - {name: Anyka,       category: medium, match: ["Anyka"]}
-  - {name: Fullhan,     category: medium, match: ["Fullhan"]}
-  - {name: Grain Media, category: medium, match: ["Grain Media"]}
   - {name: Beken,       category: medium, match: ["Beken"]}
   - {name: Bouffalo,    category: medium, match: ["Bouffalo"]}
   - {name: HiSilicon,   category: medium, match: ["HiSilicon"]}
   # low
-  - {name: TP-Link,  category: low, match: ["TP-Link", "TP-LINK"]}
+  - {name: TP-Link,  category: low, match: ["TP-Link"]}
   - {name: Xiaomi,   category: low, match: ["Xiaomi"]}
   - {name: Amazon,   category: low, match: ["Amazon"]}
   - {name: Google,   category: low, match: ["Google"]}

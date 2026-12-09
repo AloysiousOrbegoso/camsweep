@@ -2,6 +2,7 @@ package oui
 
 import (
 	"net"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -102,5 +103,41 @@ func TestEmbeddedData(t *testing.T) {
 	}
 	if missing := db.UnmatchedVendorPatterns(); len(missing) > 0 {
 		t.Errorf("camera_vendors.yaml entries that match no IEEE organization:\n  %s", strings.Join(missing, "\n  "))
+	}
+
+	// A "strong" match weighs heavily in scoring, so each strong pattern must stay
+	// narrow: a handful of organization spellings of one company, not a common word.
+	for _, r := range db.vendors {
+		if r.category != Strong {
+			continue
+		}
+		for _, p := range r.patterns {
+			var hits []string
+			for _, m := range db.byBits {
+				for _, org := range m {
+					if p.re.MatchString(org) && !slices.Contains(hits, org) {
+						hits = append(hits, org)
+					}
+				}
+			}
+			if len(hits) > 5 {
+				t.Errorf("strong pattern %q matches %d organizations; narrow it: %q", p.raw, len(hits), hits)
+			}
+		}
+	}
+
+	// Real registry names that look like camera brands but are other companies.
+	for _, org := range []string{
+		"Shanghai Dahua Scale Factory",
+		"Blink Services AB",
+		"RING ACCESS, INC.",
+		"Triple Ring Technologies, Inc.",
+		"JOREX LOREX INDIA PRIVATE LIMITED",
+		"Hanwha NxMD (Thailand) Co., Ltd.",
+		"Align Engineering LLC",
+	} {
+		if brand, _ := db.Classify(org); brand != "" {
+			t.Errorf("%q classified as %s", org, brand)
+		}
 	}
 }
