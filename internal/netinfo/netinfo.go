@@ -1,6 +1,7 @@
 package netinfo
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"net"
@@ -15,6 +16,58 @@ type Info struct {
 	Addr      netip.Addr       // this computer's IPv4 address
 	Prefix    netip.Prefix     // the interface's IPv4 subnet, masked (e.g. 192.168.1.0/24)
 	Gateway   netip.Addr       // default gateway; invalid if it could not be determined
+
+	// Every IPv4 address and hardware address of this computer, on all interfaces.
+	// A second adapter on the same network (e.g. Wi-Fi next to Ethernet) must be
+	// recognised as this computer, not reported as an unknown device.
+	LocalAddrs []netip.Addr
+	LocalMACs  []net.HardwareAddr
+}
+
+// IsLocal reports whether addr or mac belongs to this computer.
+func (i *Info) IsLocal(addr netip.Addr, mac net.HardwareAddr) bool {
+	if addr == i.Addr {
+		return true
+	}
+	for _, a := range i.LocalAddrs {
+		if a == addr {
+			return true
+		}
+	}
+	if len(mac) == 0 {
+		return false
+	}
+	for _, m := range i.LocalMACs {
+		if bytes.Equal(m, mac) {
+			return true
+		}
+	}
+	return false
+}
+
+// collectLocal lists the IPv4 and hardware addresses of every interface.
+func collectLocal() ([]netip.Addr, []net.HardwareAddr) {
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		return nil, nil
+	}
+	var addrs []netip.Addr
+	var macs []net.HardwareAddr
+	for _, ifc := range ifaces {
+		if len(ifc.HardwareAddr) == 6 {
+			macs = append(macs, ifc.HardwareAddr)
+		}
+		as, err := ifc.Addrs()
+		if err != nil {
+			continue
+		}
+		for _, a := range as {
+			if p, ok := toPrefix(a); ok && p.Addr().Is4() {
+				addrs = append(addrs, p.Addr())
+			}
+		}
+	}
+	return addrs, macs
 }
 
 // ErrNotLocal reports that the chosen interface is not a local Wi-Fi/Ethernet network
@@ -67,6 +120,7 @@ func Detect(ifaceName string) (*Info, error) {
 	if gw, err := defaultGateway(iface); err == nil && info.Prefix.Contains(gw) {
 		info.Gateway = gw
 	}
+	info.LocalAddrs, info.LocalMACs = collectLocal()
 	return info, nil
 }
 

@@ -14,12 +14,25 @@ import (
 
 func readTable(ctx context.Context) ([]Entry, error) {
 	entries, err := readRIB()
-	if err == nil {
+	if err == nil && len(filterUsable(entries)) > 0 {
 		return entries, nil
 	}
-	out, cmdErr := exec.CommandContext(ctx, "arp", "-an").Output()
+	// An empty result may be a parsing mistake rather than an empty table, so
+	// cross-check with arp -an before trusting it.
+	fallback, cmdErr := readArpCommand(ctx)
 	if cmdErr != nil {
+		if err == nil {
+			return entries, nil
+		}
 		return nil, fmt.Errorf("reading neighbor table: sysctl: %v; arp -an: %w", err, cmdErr)
+	}
+	return fallback, nil
+}
+
+func readArpCommand(ctx context.Context) ([]Entry, error) {
+	out, err := exec.CommandContext(ctx, "arp", "-an").Output()
+	if err != nil {
+		return nil, err
 	}
 	return ParseBSDArp(bytes.NewReader(out))
 }

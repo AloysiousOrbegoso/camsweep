@@ -61,7 +61,7 @@ func Run(ctx context.Context, info *netinfo.Info, plan netinfo.Plan, opts Option
 	opts = opts.withDefaults()
 	var res Result
 
-	answered := sweep(ctx, plan.Hosts(info.Addr), opts)
+	answered := sweep(ctx, plan.Hosts(append([]netip.Addr{info.Addr}, info.LocalAddrs...)...), opts)
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return Result{}, ctx.Err()
 	}
@@ -112,10 +112,14 @@ func merge(info *netinfo.Info, plan netinfo.Plan, answered map[netip.Addr]bool, 
 		h := get(e.IP)
 		h.MAC = e.MAC
 		h.InTable = true
+		// Another adapter of this computer on the same network (e.g. Wi-Fi next to Ethernet).
+		h.IsSelf = info.IsLocal(e.IP, e.MAC)
 	}
 	for a, ok := range answered {
-		if ok && a != info.Addr && plan.Contains(a) {
-			get(a).Answered = true
+		if ok && plan.Contains(a) {
+			h := get(a)
+			h.Answered = true
+			h.IsSelf = h.IsSelf || info.IsLocal(a, nil)
 		}
 	}
 	self := get(info.Addr)

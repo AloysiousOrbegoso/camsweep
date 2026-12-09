@@ -27,6 +27,9 @@ func TestMerge(t *testing.T) {
 		Addr:      netip.MustParseAddr("192.168.1.20"),
 		Prefix:    netip.MustParsePrefix("192.168.1.0/24"),
 		Gateway:   netip.MustParseAddr("192.168.1.1"),
+		// This computer's Wi-Fi adapter, on the same network as the scanned Ethernet.
+		LocalAddrs: []netip.Addr{netip.MustParseAddr("192.168.1.20"), netip.MustParseAddr("192.168.1.21")},
+		LocalMACs:  []net.HardwareAddr{mac("00:aa:00:00:00:14"), mac("00:aa:00:00:00:15"), mac("00:aa:00:00:00:16")},
 	}
 	plan := netinfo.Plan{Ranges: []netip.Prefix{info.Prefix}}
 	entries := []arp.Entry{
@@ -37,6 +40,8 @@ func TestMerge(t *testing.T) {
 		{IP: netip.MustParseAddr("192.168.1.32"), MAC: mac("00:11:22:33:44:20"), IfName: "docker0"},
 		{IP: netip.MustParseAddr("172.17.0.2"), MAC: mac("02:42:ac:11:00:02")},               // outside plan
 		{IP: netip.MustParseAddr("192.168.1.20"), MAC: mac("00:11:22:33:44:99"), IfIndex: 3}, // claims our IP
+		{IP: netip.MustParseAddr("192.168.1.21"), MAC: mac("00:aa:00:00:00:15"), IfIndex: 3}, // our Wi-Fi adapter
+		{IP: netip.MustParseAddr("192.168.1.22"), MAC: mac("00:aa:00:00:00:16"), IfIndex: 3}, // our MAC, other IP
 	}
 	answered := map[netip.Addr]bool{
 		netip.MustParseAddr("192.168.1.30"): true,
@@ -49,6 +54,8 @@ func TestMerge(t *testing.T) {
 	want := []Host{
 		{IP: netip.MustParseAddr("192.168.1.1"), MAC: mac("00:11:22:33:44:01"), IsGateway: true, InTable: true},
 		{IP: netip.MustParseAddr("192.168.1.20"), MAC: info.MAC, IsSelf: true},
+		{IP: netip.MustParseAddr("192.168.1.21"), MAC: mac("00:aa:00:00:00:15"), IsSelf: true, InTable: true},
+		{IP: netip.MustParseAddr("192.168.1.22"), MAC: mac("00:aa:00:00:00:16"), IsSelf: true, InTable: true},
 		{IP: netip.MustParseAddr("192.168.1.30"), MAC: mac("00:11:22:33:44:1e"), InTable: true, Answered: true},
 		{IP: netip.MustParseAddr("192.168.1.40"), Answered: true},
 	}
