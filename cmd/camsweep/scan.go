@@ -6,14 +6,13 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
-	"sync/atomic"
+	"sync"
 	"time"
 
 	"github.com/spf13/cobra"
 
-	"github.com/AloysiousOrbegoso/camsweep/internal/discover"
-	"github.com/AloysiousOrbegoso/camsweep/internal/netinfo"
 	"github.com/AloysiousOrbegoso/camsweep/internal/report"
+	"github.com/AloysiousOrbegoso/camsweep/internal/scan"
 )
 
 func runScan(cmd *cobra.Command, opts scanOptions) error {
@@ -25,52 +24,51 @@ func runScan(cmd *cobra.Command, opts scanOptions) error {
 	ctx, cancel := context.WithTimeout(ctx, opts.timeout)
 	defer cancel()
 
-	info, err := netinfo.Detect(opts.iface)
-	if err != nil {
-		return err
-	}
-	plan, err := netinfo.PlanScan(info, opts.cidr)
-	if err != nil {
-		return err
-	}
-
-	logw := cmd.ErrOrStderr()
-	var dopts discover.Options
+	sopts := scan.Options{Iface: opts.iface, CIDR: opts.cidr}
 	if opts.verbose {
-		fmt.Fprintf(logw, "Scanning %d addresses on %s (%s)...\n", plan.Size(), info.Interface, info.Prefix)
-		var done, total atomic.Int64
-		dopts.Progress = func(d, t int) { done.Store(int64(d)); total.Store(int64(t)) }
-		ticker := time.NewTicker(2 * time.Second)
-		defer ticker.Stop()
-		go func() {
-			for {
-				select {
-				case <-ticker.C:
-					if t := total.Load(); t > 0 {
-						fmt.Fprintf(logw, "  checked %d%%\n", done.Load()*100/t)
-					}
-				case <-ctx.Done():
-					return
-				}
-			}
-		}()
+		sopts.Progress = progressPrinter(cmd)
 	}
-
-	started := time.Now()
-	res, err := discover.Run(ctx, info, plan, dopts)
+	res, err := scan.Run(ctx, sopts)
 	if errors.Is(err, context.Canceled) {
 		return errors.New("scan cancelled")
 	}
 	if err != nil {
-		return fmt.Errorf("scan failed: %w", err)
-	}
-	if opts.verbose {
-		fmt.Fprintln(logw, "Reading this computer's neighbor table... done.")
+		return err
 	}
 
-	r := report.Build(version, started, time.Since(started), info, plan, res)
+	r := report.Build(version, res)
 	if opts.json {
 		return report.WriteJSON(cmd.OutOrStdout(), r)
 	}
 	return report.WriteText(cmd.OutOrStdout(), r)
+}
+
+// progressPrinter prints a line when a stage starts and then at most every 2 s.
+func progressPrinter(cmd *cobra.Command) func(scan.Progress) {
+	var (
+		mu    sync.Mutex
+		stage string
+		last  time.Time
+	)
+	w := cmd.ErrOrStderr()
+	return func(p scan.Progress) {
+		mu.Lock()
+		defer mu.Unlock()
+		if p.Stage != stage {
+			stage, last = p.Stage, time.Now()
+			fmt.Fprintf(w, "%s...\n", upperFirst(p.Stage))
+			return
+		}
+		if time.Since(last) >= 2*time.Second && p.Total > 0 {
+			last = time.Now()
+			fmt.Fprintf(w, "  %d%%\n", p.Done*100/p.Total)
+		}
+	}
+}
+
+func upperFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	return string(s[0]-'a'+'A') + s[1:]
 }

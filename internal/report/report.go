@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"text/tabwriter"
 	"time"
 
 	"github.com/AloysiousOrbegoso/camsweep/internal/discover"
-	"github.com/AloysiousOrbegoso/camsweep/internal/netinfo"
+	"github.com/AloysiousOrbegoso/camsweep/internal/probe"
+	"github.com/AloysiousOrbegoso/camsweep/internal/scan"
 )
 
 // Role labels for devices whose identity is known for sure.
@@ -38,51 +38,89 @@ type Network struct {
 	Gateway   string `json:"gateway,omitempty"`
 }
 
-// Device is one device found on the network.
+// Device is one device found on the network and what it revealed.
 type Device struct {
-	IP       string `json:"ip"`
-	MAC      string `json:"mac,omitempty"`
-	Role     string `json:"role,omitempty"`
-	Answered bool   `json:"answered_probe"`
-	InTable  bool   `json:"in_neighbor_table"`
+	IP             string              `json:"ip"`
+	MAC            string              `json:"mac,omitempty"`
+	Role           string              `json:"role,omitempty"`
+	Vendor         string              `json:"vendor,omitempty"`
+	VendorBrand    string              `json:"vendor_brand,omitempty"`
+	VendorCategory string              `json:"vendor_category,omitempty"`
+	RandomizedMAC  bool                `json:"randomized_mac"`
+	Hostnames      []string            `json:"hostnames,omitempty"`
+	OpenPorts      []Port              `json:"open_ports,omitempty"`
+	HTTP           []probe.HTTPInfo    `json:"http,omitempty"`
+	RTSP           []probe.RTSPInfo    `json:"rtsp,omitempty"`
+	MDNS           *discover.MDNSInfo  `json:"mdns,omitempty"`
+	UPnP           *discover.SSDPInfo  `json:"upnp,omitempty"`
+	ONVIF          *discover.ONVIFInfo `json:"onvif,omitempty"`
+	Answered       bool                `json:"answered_probe"`
+	InTable        bool                `json:"in_neighbor_table"`
 }
 
-// Build assembles a Result.
-func Build(version string, started time.Time, elapsed time.Duration, info *netinfo.Info, plan netinfo.Plan, res discover.Result) Result {
+// Port is an open port and what it is usually used for.
+type Port struct {
+	Port  int    `json:"port"`
+	Label string `json:"label,omitempty"`
+}
+
+// Build assembles a Result from a finished scan.
+func Build(version string, s *scan.Result) Result {
 	r := Result{
 		Version:   version,
-		StartedAt: started.UTC().Truncate(time.Second),
-		Duration:  elapsed.Round(100 * time.Millisecond).Seconds(),
+		StartedAt: s.Started.UTC().Truncate(time.Second),
+		Duration:  s.Elapsed.Round(100 * time.Millisecond).Seconds(),
 		Network: Network{
-			Interface: info.Interface,
-			Address:   info.Addr.String(),
-			Subnet:    info.Prefix.String(),
+			Interface: s.Info.Interface,
+			Address:   s.Info.Addr.String(),
+			Subnet:    s.Info.Prefix.String(),
 		},
-		Addresses: plan.Size(),
+		Addresses: s.Plan.Size(),
 		Devices:   []Device{},
 	}
-	if info.Gateway.IsValid() {
-		r.Network.Gateway = info.Gateway.String()
+	if s.Info.Gateway.IsValid() {
+		r.Network.Gateway = s.Info.Gateway.String()
 	}
-	for _, p := range plan.Ranges {
+	for _, p := range s.Plan.Ranges {
 		r.Scanned = append(r.Scanned, p.String())
 	}
-	for _, h := range res.Hosts {
-		d := Device{IP: h.IP.String(), Answered: h.Answered, InTable: h.InTable}
-		if h.MAC != nil {
-			d.MAC = h.MAC.String()
-		}
-		switch {
-		case h.IsSelf:
-			d.Role = RoleSelf
-		case h.IsGateway:
-			d.Role = RoleRouter
-		}
-		r.Devices = append(r.Devices, d)
+	for _, d := range s.Devices {
+		r.Devices = append(r.Devices, device(d))
 	}
-	r.Notes = append(r.Notes, plan.Notes...)
-	r.Notes = append(r.Notes, res.Warnings...)
+	r.Notes = append(r.Notes, s.Plan.Notes...)
+	r.Notes = append(r.Notes, s.Warnings...)
 	return r
+}
+
+func device(d scan.Device) Device {
+	out := Device{
+		IP:             d.IP.String(),
+		Vendor:         d.Vendor.Org,
+		VendorBrand:    d.Vendor.Brand,
+		VendorCategory: d.Vendor.Category,
+		RandomizedMAC:  d.Vendor.Randomized,
+		Hostnames:      d.Hostnames(),
+		HTTP:           d.HTTP,
+		RTSP:           d.RTSP,
+		MDNS:           d.MDNS,
+		UPnP:           d.SSDP,
+		ONVIF:          d.ONVIF,
+		Answered:       d.Answered,
+		InTable:        d.InTable,
+	}
+	if d.MAC != nil {
+		out.MAC = d.MAC.String()
+	}
+	switch {
+	case d.IsSelf:
+		out.Role = RoleSelf
+	case d.IsGateway:
+		out.Role = RoleRouter
+	}
+	for _, p := range d.OpenPorts {
+		out.OpenPorts = append(out.OpenPorts, Port{Port: p.Port, Label: p.Label})
+	}
+	return out
 }
 
 // WriteJSON writes r as indented JSON.
@@ -92,7 +130,7 @@ func WriteJSON(w io.Writer, r Result) error {
 	return enc.Encode(r)
 }
 
-// WriteText writes r for people.
+// WriteText writes r for people: the facts each device revealed, without verdicts.
 func WriteText(w io.Writer, r Result) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Network: %s, this computer is %s (%s)\n", r.Network.Interface, r.Network.Address, r.Network.Subnet)
@@ -103,7 +141,7 @@ func WriteText(w io.Writer, r Result) error {
 
 	others := 0
 	for _, d := range r.Devices {
-		if d.Role != RoleSelf && d.Role != RoleRouter {
+		if d.Role == "" {
 			others++
 		}
 	}
@@ -111,26 +149,126 @@ func WriteText(w io.Writer, r Result) error {
 	case 0:
 		b.WriteString("No other devices answered on the parts of the network we could see.\n")
 	case 1:
-		b.WriteString("Found 1 other device:\n")
+		b.WriteString("Found 1 other device.\n")
 	default:
-		fmt.Fprintf(&b, "Found %d other devices:\n", others)
+		fmt.Fprintf(&b, "Found %d other devices.\n", others)
 	}
+	b.WriteString("This version shows what each device revealed about itself. It does not yet judge which ones are cameras.\n")
 
-	tw := tabwriter.NewWriter(&b, 0, 0, 3, ' ', 0)
-	fmt.Fprintln(tw, "  IP ADDRESS\tHARDWARE ADDRESS\tNOTE")
 	for _, d := range r.Devices {
-		mac := d.MAC
-		if mac == "" {
-			mac = "unknown"
-		}
-		fmt.Fprintf(tw, "  %s\t%s\t%s\n", d.IP, mac, d.Role)
+		writeDevice(&b, d)
 	}
-	tw.Flush()
-
-	b.WriteString("\nThis version only lists devices. Telling cameras apart from other devices comes in a later version.\n")
 	for _, n := range r.Notes {
 		fmt.Fprintf(&b, "\nNote: %s\n", n)
 	}
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+func writeDevice(b *strings.Builder, d Device) {
+	mac := d.MAC
+	if mac == "" {
+		mac = "hardware address unknown"
+	}
+	head := []string{d.IP, mac}
+	switch {
+	case d.Role != "":
+		head = append(head, d.Role)
+	case d.RandomizedMAC:
+		head = append(head, "private (randomized) address, usually a phone or laptop")
+	case d.Vendor != "":
+		head = append(head, d.Vendor)
+	case d.MAC != "":
+		head = append(head, "maker unknown")
+	}
+	fmt.Fprintf(b, "\n%s\n", strings.Join(head, "  "))
+	if d.Role == RoleSelf {
+		return
+	}
+
+	line := func(label, text string) {
+		if text != "" {
+			fmt.Fprintf(b, "    %-12s %s\n", label+":", text)
+		}
+	}
+	line("Names", strings.Join(d.Hostnames, ", "))
+	var ports []string
+	for _, p := range d.OpenPorts {
+		if p.Label != "" {
+			ports = append(ports, fmt.Sprintf("%d (%s)", p.Port, p.Label))
+		} else {
+			ports = append(ports, fmt.Sprint(p.Port))
+		}
+	}
+	line("Open ports", strings.Join(ports, ", "))
+	for _, h := range d.HTTP {
+		line("Web page", describeHTTP(h))
+	}
+	for _, r := range d.RTSP {
+		text := fmt.Sprintf("port %d answered (status %d)", r.Port, r.Status)
+		if r.Server != "" {
+			text += ", server " + quote(r.Server)
+		}
+		line("RTSP", text)
+	}
+	if d.ONVIF != nil {
+		text := "answered an ONVIF discovery request"
+		if d.ONVIF.VideoTransmitter {
+			text = "announced itself as an ONVIF network video device"
+		}
+		line("ONVIF", text)
+	}
+	if d.UPnP != nil {
+		for _, u := range d.UPnP.Devices {
+			line("UPnP", strings.Join(nonEmpty(u.Manufacturer, u.ModelName, quote(u.FriendlyName), u.DeviceType), ", "))
+		}
+		if len(d.UPnP.Devices) == 0 && d.UPnP.Server != "" {
+			line("UPnP", "server "+quote(d.UPnP.Server))
+		}
+	}
+	if d.MDNS != nil {
+		line("Bonjour", strings.Join(append(append([]string{}, d.MDNS.Services...), quoteAll(d.MDNS.Instances)...), ", "))
+	}
+}
+
+func describeHTTP(h probe.HTTPInfo) string {
+	parts := []string{fmt.Sprintf("port %d, status %d", h.Port, h.Status)}
+	if h.Title != "" {
+		parts = append(parts, "title "+quote(h.Title))
+	}
+	if h.Realm != "" {
+		parts = append(parts, "login prompt "+quote(h.Realm))
+	}
+	if h.Server != "" {
+		parts = append(parts, "server "+quote(h.Server))
+	}
+	if h.Location != "" {
+		parts = append(parts, "redirects to "+quote(h.Location))
+	}
+	return strings.Join(parts, ", ")
+}
+
+func quote(s string) string {
+	if s == "" {
+		return ""
+	}
+	return `"` + s + `"`
+}
+
+func quoteAll(in []string) []string {
+	out := make([]string, 0, len(in))
+	for _, s := range in {
+		out = append(out, quote(s))
+	}
+	return out
+}
+
+func nonEmpty(in ...string) []string {
+	var out []string
+	for _, s := range in {
+		if s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
 }

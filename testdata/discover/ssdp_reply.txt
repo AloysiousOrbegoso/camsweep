@@ -1,0 +1,8 @@
+HTTP/1.1 200 OK
+CACHE-CONTROL: max-age=1800
+EXT:
+LOCATION: http://192.168.1.64:49152/rootDesc.xml
+SERVER: Linux/3.10 UPnP/1.0 IPCamera/1.0
+ST: urn:schemas-upnp-org:device:Basic:1
+USN: uuid:00000000-0000-0000-0000-000000000064::urn:schemas-upnp-org:device:Basic:1
+

@@ -1,0 +1,25 @@
+# Ports CamSweep checks on every device it finds.
+#
+# proto says what CamSweep does when the port is open:
+#   http / https  one GET / request (no forms, no credentials, redirects not followed)
+#   rtsp          one OPTIONS request (never DESCRIBE, SETUP or PLAY)
+#   tcp           connect and close; nothing is sent or read
+ports:
+  - {port: 554,   proto: rtsp,  label: "RTSP video stream"}
+  - {port: 8554,  proto: rtsp,  label: "RTSP video stream"}
+  - {port: 1935,  proto: tcp,   label: "RTMP video stream"}
+  - {port: 80,    proto: http,  label: "web page"}
+  - {port: 81,    proto: http,  label: "web page"}
+  - {port: 88,    proto: http,  label: "web page"}
+  - {port: 8000,  proto: http,  label: "web page"}
+  - {port: 8080,  proto: http,  label: "web page"}
+  - {port: 8081,  proto: http,  label: "web page"}
+  - {port: 443,   proto: https, label: "secure web page"}
+  - {port: 8443,  proto: https, label: "secure web page"}
+  - {port: 37777, proto: tcp,   label: "Dahua camera/recorder service"}
+  - {port: 34567, proto: tcp,   label: "XiongMai (XMEye) camera service"}
+  - {port: 8899,  proto: tcp,   label: "ONVIF service used by some cheap cameras"}
+  - {port: 6668,  proto: tcp,   label: "Tuya smart-device service"}
+  - {port: 5000,  proto: tcp,   label: "device service (often UPnP or a NAS)"}
+  - {port: 9000,  proto: tcp,   label: "device service"}
+  - {port: 23,    proto: tcp,   label: "telnet (reported only; CamSweep never logs in)"}

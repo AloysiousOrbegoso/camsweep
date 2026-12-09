@@ -19,6 +19,7 @@ type Options struct {
 	Ports       []int         // TCP ports tried per address (default DefaultPorts())
 	DialTimeout time.Duration // per connection attempt (default 600ms)
 	Settle      time.Duration // wait for late ARP replies before reading the table (default 1s)
+	Listen      time.Duration // multicast (mDNS, SSDP, WS-Discovery) listen window (default 3s)
 	Progress    func(done, total int)
 }
 
@@ -35,6 +36,9 @@ func (o Options) withDefaults() Options {
 	if o.Settle <= 0 {
 		o.Settle = time.Second
 	}
+	if o.Listen <= 0 {
+		o.Listen = 3 * time.Second
+	}
 	return o
 }
 
@@ -44,8 +48,12 @@ type Host struct {
 	MAC       net.HardwareAddr // nil if unknown
 	IsGateway bool
 	IsSelf    bool
-	Answered  bool // answered a TCP probe (connected or refused)
+	Answered  bool // answered a TCP probe (connected or refused) or a multicast query
 	InTable   bool // listed in the OS neighbor table
+
+	MDNS  *MDNSInfo  // multicast DNS (Bonjour) announcements
+	SSDP  *SSDPInfo  // SSDP/UPnP announcements and device description
+	ONVIF *ONVIFInfo // ONVIF WS-Discovery match
 }
 
 // Result is the outcome of discovery.
@@ -61,7 +69,11 @@ func Run(ctx context.Context, info *netinfo.Info, plan netinfo.Plan, opts Option
 	opts = opts.withDefaults()
 	var res Result
 
+	mc := make(chan multicastResult, 1)
+	go func() { mc <- queryAll(ctx, info, plan, opts.Listen) }()
 	answered := sweep(ctx, plan.Hosts(append([]netip.Addr{info.Addr}, info.LocalAddrs...)...), opts)
+	m := <-mc
+	res.Warnings = append(res.Warnings, m.warnings...)
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return Result{}, ctx.Err()
 	}
@@ -88,7 +100,14 @@ func Run(ctx context.Context, info *netinfo.Info, plan netinfo.Plan, opts Option
 			"Could not read this computer's list of nearby devices (%v), so hardware addresses are missing and "+
 				"devices that ignore connection attempts were not found.", err))
 	}
+	for a := range m.addrs() {
+		answered[a] = true
+	}
 	res.Hosts = merge(info, plan, answered, entries)
+	for i := range res.Hosts {
+		h := &res.Hosts[i]
+		h.MDNS, h.SSDP, h.ONVIF = m.mdns[h.IP], m.ssdp[h.IP], m.onvif[h.IP]
+	}
 	return res, nil
 }
 
