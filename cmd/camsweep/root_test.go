@@ -50,11 +50,15 @@ func TestWifiFlags(t *testing.T) {
 	}
 }
 
-func TestStubsReportNotImplemented(t *testing.T) {
-	for _, name := range []string{"scan", "wifi"} {
-		if _, err := run(t, name); !errors.Is(err, errNotImplemented) {
-			t.Errorf("%s: got %v, want errNotImplemented", name, err)
-		}
+func TestWifiNotImplemented(t *testing.T) {
+	if _, err := run(t, "wifi"); !errors.Is(err, errNotImplemented) {
+		t.Errorf("wifi: got %v, want errNotImplemented", err)
+	}
+}
+
+func TestScanRejectsBadTimeout(t *testing.T) {
+	if _, err := run(t, "scan", "--timeout", "0s"); err == nil || !strings.Contains(err.Error(), "--timeout") {
+		t.Errorf("got %v, want a --timeout error", err)
 	}
 }
 

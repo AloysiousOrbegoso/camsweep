@@ -42,7 +42,7 @@ func newScanCmd() *cobra.Command {
 		Short: "Scan the network you are connected to for camera-like devices",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return fmt.Errorf("scan: %w", errNotImplemented)
+			return runScan(cmd, opts)
 		},
 	}
 	f := cmd.Flags()

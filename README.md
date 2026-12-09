@@ -4,7 +4,8 @@ A free, open-source desktop app that helps travellers (rental, Airbnb and hotel 
 hidden cameras on the Wi-Fi network they are connected to, and flags suspicious nearby Wi-Fi
 networks. It is planned for Windows, macOS and Linux.
 
-> **Status: early development. Not usable yet.** The CLI skeleton exists; scanning does not.
+> **Status: early development.** `camsweep scan` lists the devices on your network with their
+> hardware addresses, but does not yet tell cameras apart from other devices. Do not rely on it yet.
 
 ## What it does, and what it won't do
 
@@ -22,7 +23,7 @@ CamSweep identifies and fingerprints devices passively. It will **never**:
 
 Scanning is limited to the local subnet of the network you are connected to.
 
-## Usage (planned)
+## Usage
 
 ```
 camsweep scan [--iface en0] [--cidr 192.168.1.0/24] [--timeout 60s] [--json] [--verbose]
@@ -33,7 +34,7 @@ camsweep version
 ## Progress
 
 - [x] Phase 0: scaffold (module, layout, CLI skeleton, CI, licence)
-- [ ] Phase 1: discovery (network info, sweep, ARP tables, `camsweep scan` lists hosts)
+- [x] Phase 1: discovery (network info, sweep, ARP tables, `camsweep scan` lists hosts)
 - [ ] Phase 2: identification (vendor lookup, mDNS/SSDP/WS-Discovery, port probes, banners)
 - [ ] Phase 3: scoring and report (rules, bands, reasons, coverage check, JSON/text output)
 - [ ] Phase 4: nearby Wi-Fi (`camsweep wifi`)

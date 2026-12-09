@@ -1,0 +1,5 @@
+192.168.1.1 dev wlan0 lladdr 00:11:22:33:44:01 REACHABLE
+192.168.1.23 dev wlan0 lladdr 0a:11:22:33:44:17 STALE
+192.168.1.40 dev wlan0 FAILED
+192.168.1.41 dev wlan0 INCOMPLETE
+172.17.0.2 dev docker0 lladdr 02:42:ac:11:00:02 DELAY
