@@ -62,8 +62,8 @@ one at build time:
   `//go:build !linux && !darwin && !windows`. It should return a clear "not supported on this OS"
   error rather than guess.
 
-Keep parsing separate from running commands. For example, `internal/arp/parse.go` parses text and
-is tested on every OS with fixtures, while `arp_linux.go` and friends only collect the text.
+Keep parsing of command output in files without an OS suffix (like `internal/arp/parse.go`), so it
+is tested on every OS with fixtures from `testdata/`.
 
 ### Code you could not test on a real machine
 
@@ -89,8 +89,7 @@ with made-up values. Keep the format exactly as the tool printed it.
 ### Wording
 
 Messages shown to users should be plain, calm and short. Never claim certainty: say "nothing found
-on the parts of the network we could see", not "no cameras here". Use British spelling to match the
-rest of the project.
+on the parts of the network we could see", not "no cameras here".
 
 ## Hard limits
 
