@@ -1,2 +1,3 @@
-// Package wifi lists nearby Wi-Fi networks per OS and flags suspicious ones. It never joins any network.
+// Package wifi lists nearby Wi-Fi networks per OS and flags suspicious ones. It
+// only reads what the operating system can see and never joins any network.
 package wifi
