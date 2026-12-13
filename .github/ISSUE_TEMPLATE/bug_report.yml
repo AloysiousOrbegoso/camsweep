@@ -1,0 +1,88 @@
+name: Bug report
+description: CamSweep crashed, printed an error or did something unexpected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this.
+
+        **Please remove personal information before you paste anything:** MAC addresses, network
+        names (SSIDs), IP addresses, hostnames and locations. Replace them with something like
+        `AA:BB:CC:00:00:01` or `192.168.1.x`.
+
+        Security problems should not be reported here. See SECURITY.md.
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: Operating system version
+      placeholder: "e.g. Windows 11 24H2, macOS 15.2, Ubuntu 24.04"
+    validations:
+      required: true
+
+  - type: input
+    id: camsweep-version
+    attributes:
+      label: CamSweep version
+      description: The output of `camsweep version`, or the commit you built from.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: network-type
+    attributes:
+      label: Network type
+      description: What kind of network were you connected to?
+      options:
+        - Home
+        - Hotel
+        - Guest or public Wi-Fi
+        - Holiday rental
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: command
+    attributes:
+      label: Command you ran
+      placeholder: "camsweep scan --verbose"
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Paste what CamSweep printed, with personal information removed.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed MAC addresses, network names (SSIDs) and IP addresses from what I pasted.
+          required: true

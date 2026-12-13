@@ -1,11 +1,48 @@
 # CamSweep
 
+[![CI](https://img.shields.io/github/actions/workflow/status/AloysiousOrbegoso/camsweep/ci.yml?branch=main&label=CI)](https://github.com/AloysiousOrbegoso/camsweep/actions/workflows/ci.yml)
+[![Go Report Card](https://goreportcard.com/badge/github.com/AloysiousOrbegoso/camsweep)](https://goreportcard.com/report/github.com/AloysiousOrbegoso/camsweep)
+[![Go version](https://img.shields.io/github/go-mod/go-version/AloysiousOrbegoso/camsweep)](go.mod)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/AloysiousOrbegoso/camsweep?include_prereleases&sort=semver)](https://github.com/AloysiousOrbegoso/camsweep/releases)
+
+**Check the Wi-Fi you are staying on for devices that look like hidden cameras, without logging
+in to anything or sending anything off your computer.**
+
 A free, open-source desktop app that helps travellers (rental, Airbnb and hotel guests) look for
 hidden cameras on the Wi-Fi network they are connected to, and flags suspicious nearby Wi-Fi
 networks. It is planned for Windows, macOS and Linux.
 
 > **Status: early development.** `camsweep scan` lists the devices on your network with their
 > hardware addresses, but does not yet tell cameras apart from other devices. Do not rely on it yet.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [What it does, and what it won't do](#what-it-does-and-what-it-wont-do)
+- [What it can and can't detect](#what-it-can-and-cant-detect)
+- [How it works](#how-it-works)
+- [Usage](#usage)
+- [Privacy](#privacy)
+- [FAQ](#faq)
+- [Progress](#progress)
+- [Building from source](#building-from-source)
+- [Contributing](#contributing)
+- [Security](#security)
+- [Licence](#licence)
+
+## Quick start
+
+There are no ready-made downloads yet. If you have Go installed (see [`go.mod`](go.mod) for the
+version), you can build and run CamSweep from source:
+
+```
+go install github.com/AloysiousOrbegoso/camsweep/cmd/camsweep@latest
+camsweep scan
+```
+
+`go install` puts the program in Go's `bin` folder (usually `~/go/bin`, or `%USERPROFILE%\go\bin`
+on Windows). If your shell can't find `camsweep`, add that folder to your `PATH`.
 
 ## What it does, and what it won't do
 
@@ -23,6 +60,53 @@ CamSweep identifies and fingerprints devices passively. It will **never**:
 
 Scanning is limited to the local subnet of the network you are connected to.
 
+## What it can and can't detect
+
+CamSweep can only see what the network lets your computer see. Please read this before you trust
+a result either way.
+
+**It can find:**
+
+- devices on the same Wi-Fi or wired network as you, on the same local subnet, that the network
+  lets your computer reach
+
+**It can't find:**
+
+- cameras on a different network, for example a separate Wi-Fi network the host uses for their own
+  devices, even if it is in the same building
+- cameras that use a mobile (cellular) connection instead of Wi-Fi
+- cameras that only record to an SD card or internal storage and are not connected to any network
+- devices hidden by *client isolation*, a setting common on hotel and guest networks that stops
+  devices on the same Wi-Fi from seeing each other
+- devices that are switched off, asleep or out of range while you scan
+
+**A clean result is not a guarantee.** "Nothing found" means nothing was found on the parts of the
+network CamSweep could see. If something worries you, check the room physically as well, and
+contact the host, the platform you booked through, or the local police.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Find your network"] --> B["Sweep the subnet + read the neighbour table"]
+    B --> C["Identify each device (planned)"]
+    C --> D["Score it, with reasons (planned)"]
+    D --> E["Report"]
+```
+
+1. **Find your network.** CamSweep works out which network interface you are using, its address
+   range and its gateway. Large ranges are capped so a scan stays quick.
+2. **Sweep and read the neighbour table.** It makes a short, ordinary connection attempt to each
+   address in the range. This makes your computer learn which addresses are in use, which it records
+   in its own neighbour (ARP) table. CamSweep then reads that table to list the devices and their
+   hardware (MAC) addresses.
+3. **Identify** *(planned, Phase 2)*. Look up the maker from the hardware address and listen for
+   the ways devices describe themselves on a local network (mDNS, SSDP, WS-Discovery), plus a few
+   port checks. No logins and no video.
+4. **Score** *(planned, Phase 3)*. Give each device a score and the plain-language reasons for it.
+5. **Report.** Show the results as text or JSON. Today the report lists the devices found, without
+   scores.
+
 ## Usage
 
 ```
@@ -30,6 +114,48 @@ camsweep scan [--iface en0] [--cidr 192.168.1.0/24] [--timeout 60s] [--json] [--
 camsweep wifi [--json]
 camsweep version
 ```
+
+`camsweep wifi` is not implemented yet (Phase 4).
+
+## Privacy
+
+- **Nothing leaves your device.** CamSweep does not upload scan results. The planned hardware-maker
+  lookup uses a copy of the public IEEE registry built into the app, not an online service.
+- **No telemetry.** No analytics, no crash reporting, no "phone home" and no update checks.
+- **No accounts.** You don't sign up for anything.
+- **Results stay with you.** CamSweep prints results to your screen. It only writes them to a file
+  if you redirect the output yourself.
+
+The only network traffic CamSweep makes is on the local network you are connected to, to find the
+devices on it.
+
+## FAQ
+
+**Is it legal to run this?**
+CamSweep only looks at devices on a network you have already joined, in the same way your computer
+discovers printers and speakers. It never logs in to devices, views video or attacks anything. Laws
+differ between countries, so if you are unsure, check the rules where you are.
+
+**CamSweep found nothing. Does that mean the room is safe?**
+No. It means nothing was found on the parts of the network CamSweep could see. A camera could be on
+another network, use a mobile connection, record to an SD card only, or be hidden by the network's
+settings. See [What it can and can't detect](#what-it-can-and-cant-detect).
+
+**CamSweep flagged a device. Is it definitely a camera?**
+No. A flag means the device has features that cameras often have. Smart TVs, doorbells, baby
+monitors and smart speakers can look similar. Read the reasons CamSweep gives, check the room, and
+contact the host or the booking platform if you are still worried.
+
+**Does it need administrator or root rights?**
+Not for `camsweep scan` today. It uses ordinary network connections and reads the neighbour table
+your computer already keeps.
+
+**Will the host or other guests know I ran a scan?**
+Possibly. The scan sends a small amount of ordinary traffic to every address on the local network,
+and a network monitoring tool could notice that. It does not log in to or change anything.
+
+**When will there be a desktop app and downloads?**
+The desktop app is Phase 5 and ready-made releases are Phase 6. See [Progress](#progress).
 
 ## Progress
 
@@ -49,6 +175,18 @@ Requires Go (see `go.mod` for the version).
 go build ./cmd/camsweep
 go test ./...
 ```
+
+## Contributing
+
+Bug reports, device reports and pull requests are welcome. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) first. It covers the development setup, the checks to run and
+the project's hard limits. Everyone taking part is expected to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md). For help using CamSweep, see [SUPPORT.md](SUPPORT.md).
+
+## Security
+
+Please don't report security problems in public issues. See [SECURITY.md](SECURITY.md) for how to
+report them privately.
 
 ## Licence
 

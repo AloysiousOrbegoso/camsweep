@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest an idea or improvement.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. CamSweep stays passive: it will never log in to devices, try
+        passwords, open video streams, attack anything or send data off your device. Requests
+        that need any of these can't be accepted. See CONTRIBUTING.md for the full list.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation, for example "In hotels I can't tell whether ...".
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like CamSweep to do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you have considered
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: limits
+    attributes:
+      label: Hard limits
+      options:
+        - label: This idea does not need logins, passwords, video streams, attacks or sending data off the device.
+          required: true
