@@ -1,14 +1,13 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"time"
 
 	"github.com/spf13/cobra"
-)
 
-var errNotImplemented = errors.New("not implemented yet")
+	"github.com/AloysiousOrbegoso/camsweep/internal/wifi"
+)
 
 func newRootCmd() *cobra.Command {
 	root := &cobra.Command{
@@ -23,7 +22,7 @@ the network it could see, not that there are no cameras.`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	root.AddCommand(newScanCmd(), newWifiCmd(), newVersionCmd())
+	root.AddCommand(newScanCmd(), newWifiCmd(wifi.Scan), newVersionCmd())
 	return root
 }
 
@@ -53,20 +52,6 @@ func newScanCmd() *cobra.Command {
 	f.BoolVar(&opts.json, "json", false, "print results as JSON")
 	f.BoolVar(&opts.verbose, "verbose", false, "print progress and per-host details")
 	f.BoolVar(&opts.rdns, "reverse-dns", false, "ask your router for device names; the router may pass the question to a server outside your network")
-	return cmd
-}
-
-func newWifiCmd() *cobra.Command {
-	var asJSON bool
-	cmd := &cobra.Command{
-		Use:   "wifi",
-		Short: "List nearby Wi-Fi networks and flag suspicious ones (never joins them)",
-		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return fmt.Errorf("wifi: %w", errNotImplemented)
-		},
-	}
-	cmd.Flags().BoolVar(&asJSON, "json", false, "print results as JSON")
 	return cmd
 }
 

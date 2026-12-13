@@ -1,0 +1,53 @@
+
+Interface name : Wi-Fi
+There are 4 networks currently visible.
+
+SSID 1 : Example Home
+    Network type            : Infrastructure
+    Authentication          : WPA2-Personal
+    Encryption              : CCMP
+    BSSID 1                 : 02:00:00:00:00:01
+         Signal             : 86%
+         Radio type         : 802.11n
+         Band               : 2.4 GHz
+         Channel            : 6
+         Bss Load:
+             Connected Stations:        3
+             Channel Utilization:        45 (17 %)
+             Medium Available Capacity: 0 (0 us/s)
+         Basic rates (Mbps) : 1 2 5.5 11
+         Other rates (Mbps) : 6 9 12 18
+    BSSID 2                 : 02:00:00:00:00:02
+         Signal             : 40%
+         Radio type         : 802.11ac
+         Band               : 5 GHz
+         Channel            : 44
+         Basic rates (Mbps) : 6 12 24
+         Other rates (Mbps) : 9 18 36
+
+SSID 2 : 
+    Network type            : Infrastructure
+    Authentication          : Open
+    Encryption              : None
+    BSSID 1                 : 02:00:00:00:00:03
+         Signal             : 100%
+         Radio type         : 802.11n
+         Channel            : 1
+
+SSID 3 : Cafe: Guest
+    Network type            : Infrastructure
+    Authentication          : Open
+    Encryption              : WEP
+    BSSID 1                 : 02:00:00:00:00:04
+         Signal             : 0%
+         Radio type         : 802.11g
+         Channel            : 11
+
+SSID 4 : Unknown Kind
+    Network type            : Infrastructure
+    Authentication          : Offen
+    Encryption              : Keine
+    BSSID 1                 : 02:00:00:00:00:05
+         Signal             : 50%
+         Channel            : 3
+

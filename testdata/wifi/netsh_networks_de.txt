@@ -1,0 +1,15 @@
+
+Schnittstellenname : WLAN
+Momentan sind 1 Netzwerke sichtbar.
+
+SSID 1 : Beispiel
+    Netzwerktyp             : Infrastruktur
+    Authentifizierung       : WPA2-Personal
+    Verschlüsselung         : CCMP
+    BSSID 1                 : 02:00:00:00:00:01
+         Signal             : 70%
+         Funktyp            : 802.11n
+         Band               : 2,4 GHz
+         Kanal              : 6
+         Basisraten (MBit/s): 1 2 5.5 11
+

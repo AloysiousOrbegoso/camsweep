@@ -112,7 +112,7 @@ func TestVendorFlagAndOrder(t *testing.T) {
 }
 
 func TestCleanSSID(t *testing.T) {
-	if got := cleanSSID("a\x1b[2Jb‮c\x00\x00"); got != "a�[2Jb�c" {
+	if got := cleanSSID("a\x1b[2Jb\u202ec\x00\x00"); got != "a�[2Jb�c" {
 		t.Errorf("cleanSSID = %q", got)
 	}
 }
