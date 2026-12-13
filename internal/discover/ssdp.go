@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding/xml"
+	"errors"
 	"io"
 	"net/http"
 	"net/netip"
@@ -150,14 +150,14 @@ func fetchDescription(ctx context.Context, client *http.Client, loc string) (UPn
 
 // parseDescription reads the root device of a UPnP device description.
 func parseDescription(r io.Reader) (UPnPDevice, error) {
-	var doc struct {
+	// A device may keep the connection open after the document, so a read error
+	// matters only if what did arrive cannot be parsed.
+	data, readErr := io.ReadAll(r)
+	doc, err := decodeXML[struct {
 		Device UPnPDevice `xml:"device"`
-	}
-	dec := xml.NewDecoder(r)
-	dec.Strict = false
-	dec.CharsetReader = func(_ string, in io.Reader) (io.Reader, error) { return in, nil }
-	if err := dec.Decode(&doc); err != nil {
-		return UPnPDevice{}, err
+	}](data)
+	if err != nil {
+		return UPnPDevice{}, errors.Join(err, readErr)
 	}
 	d := doc.Device
 	d.DeviceType = cleanText(d.DeviceType)

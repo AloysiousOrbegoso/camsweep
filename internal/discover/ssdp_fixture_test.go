@@ -139,16 +139,35 @@ func TestFixtureParseDescriptionHostileText(t *testing.T) {
 }
 
 func TestFixtureParseDescriptionLegacyEncoding(t *testing.T) {
-	t.Skip("bug: ssdp.go parseDescription drops the whole document when it holds non-UTF-8 bytes " +
-		"(encoding/xml rejects them even with a pass-through CharsetReader)")
 	doc := "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>" +
 		"<root><device><friendlyName>Cam\xe9ra</friendlyName><modelName>EX-CAM-100</modelName></device></root>"
 	d, err := parseDescription(strings.NewReader(doc))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.ModelName != "EX-CAM-100" {
+	if d.ModelName != "EX-CAM-100" || d.FriendlyName != "Caméra" {
 		t.Errorf("got %+v", d)
+	}
+}
+
+func TestFixtureParseDescriptionInvalidBytes(t *testing.T) {
+	for name, declaration := range map[string]string{
+		"no declaration":     "",
+		"wrongly says UTF-8": `<?xml version="1.0" encoding="UTF-8"?>`,
+		"GB2312":             `<?xml version="1.0" encoding="GB2312"?>`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			doc := declaration + "<root><device><friendlyName>Cam\xc9\xe3</friendlyName>" +
+				"<modelName>EX-CAM-100</modelName></device></root>"
+			d, err := parseDescription(strings.NewReader(doc))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d.ModelName != "EX-CAM-100" || !strings.HasPrefix(d.FriendlyName, "Cam") {
+				t.Errorf("got %+v", d)
+			}
+			fixtureShowable(t, "friendly name", d.FriendlyName)
+		})
 	}
 }
 

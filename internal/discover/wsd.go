@@ -1,10 +1,8 @@
 package discover
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
-	"encoding/xml"
 	"fmt"
 	"net/netip"
 	"strings"
@@ -59,16 +57,14 @@ func queryWSD(ctx context.Context, info *netinfo.Info, plan netinfo.Plan, window
 // parseProbeMatch reads a WS-Discovery ProbeMatches message. Element names are
 // matched without namespaces, as devices use many different prefixes.
 func parseProbeMatch(data []byte) (ONVIFInfo, bool) {
-	var env struct {
+	env, err := decodeXML[struct {
 		Matches []struct {
 			Types  string `xml:"Types"`
 			Scopes string `xml:"Scopes"`
 			XAddrs string `xml:"XAddrs"`
 		} `xml:"Body>ProbeMatches>ProbeMatch"`
-	}
-	dec := xml.NewDecoder(bytes.NewReader(data))
-	dec.Strict = false
-	if err := dec.Decode(&env); err != nil || len(env.Matches) == 0 {
+	}](data)
+	if err != nil || len(env.Matches) == 0 {
 		return ONVIFInfo{}, false
 	}
 	var info ONVIFInfo
