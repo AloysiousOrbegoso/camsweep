@@ -195,8 +195,10 @@ will send: that is what this test is for, so record the actual result.
 | USB-charger camera | unknown; record everything the report shows for it |
 
 Other rules that can apply to any device: ONVIF network video transmitter (+70),
-RTSP (+45), a known camera brand's hardware address (+40), RTMP on 1935 (+15),
-looks like another kind of device (-30).
+RTSP (+45), a known camera brand's hardware address (+40), a camera-related word
+such as `camera`, `ipcam`, `onvif`, `nvr` or `smart life` (+35), a hardware
+address from Tuya, Espressif, Realtek, Ingenic, Beken, Bouffalo or HiSilicon
+(+15), RTMP on 1935 (+15), looks like another kind of device (-30).
 
 Note that 6668 plus a Tuya hardware address is only 25, the lowest `Worth
 checking` score, and a Tuya smart plug could score the same. Scan a smart plug
