@@ -45,7 +45,7 @@ func fixtureIdentify(ctx context.Context, devices []Device, idx []int, ports []p
 		mu      sync.Mutex
 		updates []Progress
 	)
-	stopped := identify(ctx, devices, idx, ports, 2, func(p Progress) {
+	stopped := identify(ctx, devices, idx, ports, nil, 2, func(p Progress) {
 		mu.Lock()
 		defer mu.Unlock()
 		updates = append(updates, p)

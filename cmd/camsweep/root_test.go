@@ -33,7 +33,7 @@ func TestScanFlags(t *testing.T) {
 	if err != nil {
 		t.Fatalf("scan --help: %v", err)
 	}
-	for _, flag := range []string{"--iface", "--cidr", "--timeout", "--json", "--verbose"} {
+	for _, flag := range []string{"--iface", "--cidr", "--timeout", "--json", "--verbose", "--reverse-dns"} {
 		if !strings.Contains(out, flag) {
 			t.Errorf("scan help is missing %s", flag)
 		}
