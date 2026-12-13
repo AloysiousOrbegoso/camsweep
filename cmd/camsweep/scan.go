@@ -24,7 +24,7 @@ func runScan(cmd *cobra.Command, opts scanOptions) error {
 	ctx, cancel := context.WithTimeout(ctx, opts.timeout)
 	defer cancel()
 
-	sopts := scan.Options{Iface: opts.iface, CIDR: opts.cidr}
+	sopts := scan.Options{Iface: opts.iface, CIDR: opts.cidr, ReverseDNS: opts.rdns}
 	if opts.verbose {
 		sopts.Progress = progressPrinter(cmd)
 	}

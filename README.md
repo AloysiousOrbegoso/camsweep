@@ -110,12 +110,16 @@ flowchart LR
 ## Usage
 
 ```
-camsweep scan [--iface en0] [--cidr 192.168.1.0/24] [--timeout 60s] [--json] [--verbose]
+camsweep scan [--iface en0] [--cidr 192.168.1.0/24] [--timeout 60s] [--json] [--verbose] [--reverse-dns]
 camsweep wifi [--json]
 camsweep version
 ```
 
 `camsweep wifi` is not implemented yet (Phase 4).
+
+`--reverse-dns` asks your router for device names. It is off by default: CamSweep only asks the
+router, but the router may pass the question, which contains a local address, to a server outside
+your network.
 
 ## Privacy
 
@@ -127,7 +131,8 @@ camsweep version
   if you redirect the output yourself.
 
 The only network traffic CamSweep makes is on the local network you are connected to, to find the
-devices on it.
+devices on it. The one exception you can switch on yourself is `--reverse-dns` (see
+[Usage](#usage)).
 
 ## FAQ
 

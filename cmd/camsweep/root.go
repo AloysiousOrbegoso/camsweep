@@ -33,6 +33,7 @@ type scanOptions struct {
 	timeout time.Duration
 	json    bool
 	verbose bool
+	rdns    bool
 }
 
 func newScanCmd() *cobra.Command {
@@ -51,6 +52,7 @@ func newScanCmd() *cobra.Command {
 	f.DurationVar(&opts.timeout, "timeout", 60*time.Second, "overall scan time limit")
 	f.BoolVar(&opts.json, "json", false, "print results as JSON")
 	f.BoolVar(&opts.verbose, "verbose", false, "print progress and per-host details")
+	f.BoolVar(&opts.rdns, "reverse-dns", false, "ask your router for device names; the router may pass the question to a server outside your network")
 	return cmd
 }
 

@@ -35,6 +35,9 @@ type Options struct {
 	CIDR        string // range to scan; default: chosen by netinfo.PlanScan
 	HostWorkers int    // devices identified at the same time (default 16)
 	Progress    func(Progress)
+	// ReverseDNS asks the router for device names. It is off by default: the
+	// router may pass the question on to a server outside the local network.
+	ReverseDNS bool
 }
 
 // Device is one device and everything learned about it. Nothing here is a
@@ -105,7 +108,10 @@ func Run(ctx context.Context, opts Options) (*Result, error) {
 	}
 
 	// Names come from the router only; nil means reverse DNS is skipped.
-	rdns := probe.NewReverseDNS(info.Gateway, info.Prefix, append([]netip.Addr{info.Addr}, info.LocalAddrs...))
+	var rdns *probe.ReverseDNS
+	if opts.ReverseDNS {
+		rdns = probe.NewReverseDNS(info.Gateway, info.Prefix, append([]netip.Addr{info.Addr}, info.LocalAddrs...))
+	}
 	stopped := identify(ctx, devices, toProbe, ports, rdns, opts.HostWorkers, report)
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return nil, ctx.Err()
