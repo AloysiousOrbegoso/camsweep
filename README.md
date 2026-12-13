@@ -123,7 +123,18 @@ camsweep wifi [--json]
 camsweep version
 ```
 
-`camsweep wifi` is not implemented yet (Phase 4).
+`camsweep wifi` lists the Wi-Fi networks your computer can hear and never joins any of them. It
+flags names used by cameras and smart devices (often while they wait to be set up), radios made by
+camera makers, very strong open or hidden networks, and strong extra networks from your own router.
+A flag is a hint about where to look, not proof: the network may belong to a neighbor.
+
+- **Windows:** if the system refuses, turn on location access (Settings > Privacy & security >
+  Location).
+- **macOS:** network names and hardware addresses are hidden without Location Services permission,
+  so fewer checks can run. The command says when that happens. Building the scanner needs cgo.
+- **Linux:** needs NetworkManager (`nmcli`), or `iw` and root.
+
+It has only been run on Windows so far; see the [test plan](docs/TESTING.md#8-nearby-wi-fi).
 
 `--reverse-dns` asks your router for device names. It is off by default: CamSweep only asks the
 router, but the router may pass the question, which contains a local address, to a server outside
@@ -138,8 +149,9 @@ your network.
 - **Results stay with you.** CamSweep prints results to your screen. It only writes them to a file
   if you redirect the output yourself.
 
-The only network traffic CamSweep makes is on the local network you are connected to, to find the
-devices on it. The one exception you can switch on yourself is `--reverse-dns` (see
+The only network traffic `camsweep scan` makes is on the local network you are connected to, to find
+the devices on it. `camsweep wifi` asks your computer to scan for networks, as it does when you open
+the list of Wi-Fi networks; it does not connect to any of them. The one exception you can switch on yourself is `--reverse-dns` (see
 [Usage](#usage)).
 
 ## FAQ
@@ -176,7 +188,7 @@ The desktop app is Phase 5 and ready-made releases are Phase 6. See [Progress](#
 - [x] Phase 1: discovery (network info, sweep, ARP tables, `camsweep scan` lists hosts)
 - [x] Phase 2: identification (vendor lookup, mDNS/SSDP/WS-Discovery, port probes, banners)
 - [x] Phase 3: scoring and report (rules, bands, reasons, coverage check, JSON/text output)
-- [ ] Phase 4: nearby Wi-Fi (`camsweep wifi`)
+- [x] Phase 4: nearby Wi-Fi (`camsweep wifi`; macOS and Linux not yet run on hardware)
 - [ ] Phase 5: desktop GUI (Wails)
 - [ ] Phase 6: release (GoReleaser, builds, docs, `v0.1.0`)
 
