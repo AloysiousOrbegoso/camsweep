@@ -5,6 +5,7 @@ package scan
 import (
 	"context"
 	"errors"
+	"net/netip"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -42,6 +43,7 @@ type Device struct {
 	discover.Host
 	Vendor    oui.Vendor
 	NetBIOS   string
+	DNSName   string // the router's name for the device (reverse DNS)
 	OpenPorts []probe.PortSpec
 	HTTP      []probe.HTTPInfo
 	RTSP      []probe.RTSPInfo
@@ -102,7 +104,9 @@ func Run(ctx context.Context, opts Options) (*Result, error) {
 		}
 	}
 
-	stopped := identify(ctx, devices, toProbe, ports, opts.HostWorkers, report)
+	// Names come from the router only; nil means reverse DNS is skipped.
+	rdns := probe.NewReverseDNS(info.Gateway, info.Prefix, append([]netip.Addr{info.Addr}, info.LocalAddrs...))
+	stopped := identify(ctx, devices, toProbe, ports, rdns, opts.HostWorkers, report)
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return nil, ctx.Err()
 	}
@@ -117,7 +121,7 @@ func Run(ctx context.Context, opts Options) (*Result, error) {
 
 // identify probes the devices at idx in parallel. It reports whether it stopped
 // early because ctx ended.
-func identify(ctx context.Context, devices []Device, idx []int, ports []probe.PortSpec, workers int, report func(Progress)) bool {
+func identify(ctx context.Context, devices []Device, idx []int, ports []probe.PortSpec, rdns *probe.ReverseDNS, workers int, report func(Progress)) bool {
 	if workers <= 0 {
 		workers = 16
 	}
@@ -138,6 +142,12 @@ func identify(ctx context.Context, devices []Device, idx []int, ports []probe.Po
 			defer wg.Done()
 			for i := range jobs {
 				d := &devices[i]
+				// Asked while the ports are probed, so a slow router adds no time.
+				dnsName := make(chan string, 1)
+				go func() {
+					name, _ := rdns.Lookup(ctx, d.IP)
+					dnsName <- name
+				}()
 				r := prober.Probe(ctx, d.IP)
 				for _, p := range r.OpenPorts {
 					d.OpenPorts = append(d.OpenPorts, specs[p])
@@ -146,6 +156,7 @@ func identify(ctx context.Context, devices []Device, idx []int, ports []probe.Po
 				if name, err := probe.NetBIOSName(ctx, d.IP, time.Second); err == nil {
 					d.NetBIOS = name
 				}
+				d.DNSName = <-dnsName
 				report(Progress{StageIdentifying, int(done.Add(1)), len(idx)})
 			}
 		}()
@@ -179,5 +190,6 @@ func (d Device) Hostnames() []string {
 		}
 	}
 	add(d.NetBIOS)
+	add(d.DNSName)
 	return out
 }
