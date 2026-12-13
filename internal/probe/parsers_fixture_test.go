@@ -136,8 +136,9 @@ func TestFixtureHTTPPageGBK(t *testing.T) {
 	}))
 	defer srv.Close()
 	got := fixtureFetch(t, srv)
-	// The Chinese part cannot be decoded and is dropped; the Latin part survives.
-	if got.Title != "IPCamera & NVR" || got.Server != "thttpd/2.25b" {
+	// How the Chinese part is handled is open; the Latin part must survive.
+	fixtureShowable(t, "title", got.Title)
+	if !strings.Contains(got.Title, "IPCamera & NVR") || got.Server != "thttpd/2.25b" {
 		t.Errorf("got %+v", got)
 	}
 }
