@@ -33,7 +33,7 @@ func TestScanFlags(t *testing.T) {
 	if err != nil {
 		t.Fatalf("scan --help: %v", err)
 	}
-	for _, flag := range []string{"--iface", "--cidr", "--timeout", "--json", "--verbose"} {
+	for _, flag := range []string{"--iface", "--cidr", "--timeout", "--json", "--verbose", "--reverse-dns"} {
 		if !strings.Contains(out, flag) {
 			t.Errorf("scan help is missing %s", flag)
 		}
@@ -65,5 +65,17 @@ func TestScanRejectsBadTimeout(t *testing.T) {
 func TestUnknownCommand(t *testing.T) {
 	if _, err := run(t, "nope"); err == nil {
 		t.Error("unknown command: expected an error")
+	}
+}
+
+// Reverse DNS can leave the local network, so it must stay opt-in.
+func TestReverseDNSOffByDefault(t *testing.T) {
+	cmd, _, err := newRootCmd().Find([]string{"scan"})
+	if err != nil {
+		t.Fatalf("find scan: %v", err)
+	}
+	flag := cmd.Flags().Lookup("reverse-dns")
+	if flag == nil || flag.DefValue != "false" {
+		t.Fatalf("--reverse-dns must exist and default to false, got %+v", flag)
 	}
 }
