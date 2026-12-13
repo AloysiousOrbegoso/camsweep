@@ -32,6 +32,8 @@ func optionsRTSP(ctx context.Context, host string, port int, timeout time.Durati
 	}
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(timeout))
+	stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Now()) })
+	defer stop()
 	req := fmt.Sprintf("OPTIONS rtsp://%s/ RTSP/1.0\r\nCSeq: 1\r\nUser-Agent: camsweep\r\n\r\n", addr)
 	if _, err := io.WriteString(conn, req); err != nil {
 		return RTSPInfo{Port: port}, err

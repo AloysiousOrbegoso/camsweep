@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/AloysiousOrbegoso/camsweep/internal/netinfo"
@@ -42,10 +43,16 @@ const ssdpSearch = "M-SEARCH * HTTP/1.1\r\n" +
 	"ST: ssdp:all\r\n" +
 	"USER-AGENT: camsweep UPnP/1.1\r\n\r\n"
 
-const maxDescription = 256 << 10
+const (
+	maxDescription = 256 << 10
+	// descriptionBudget bounds all description fetches together, so slow devices
+	// cannot use up the time meant for probing.
+	descriptionBudget  = 10 * time.Second
+	descriptionWorkers = 16
+)
 
 func querySSDP(ctx context.Context, info *netinfo.Info, plan netinfo.Plan, window time.Duration) (map[netip.Addr]*SSDPInfo, error) {
-	pkts, err := askMulticast(ctx, info, netip.MustParseAddrPort("239.255.255.250:1900"), 2, []byte(ssdpSearch), window)
+	pkts, err := askMulticast(ctx, info, netip.MustParseAddrPort("239.255.255.250:1900"), 1, []byte(ssdpSearch), window)
 	if err != nil {
 		return nil, err
 	}
@@ -56,21 +63,37 @@ func querySSDP(ctx context.Context, info *netinfo.Info, plan netinfo.Plan, windo
 		}
 	}
 
-	client := probe.NewLocalHTTPClient(3 * time.Second)
-	for addr, s := range out {
-		for _, loc := range s.locations {
-			if ctx.Err() != nil {
-				return out, nil
-			}
-			if !safeLocation(loc, addr) {
-				continue
-			}
-			if d, err := fetchDescription(ctx, client, loc); err == nil {
-				s.Devices = append(s.Devices, d)
-			}
-		}
-	}
+	fetchDescriptions(ctx, out, descriptionBudget)
 	return out, nil
+}
+
+// fetchDescriptions adds each device's UPnP description to out, several devices
+// at a time, and gives up when budget has passed.
+func fetchDescriptions(ctx context.Context, out map[netip.Addr]*SSDPInfo, budget time.Duration) {
+	ctx, cancel := context.WithTimeout(ctx, budget)
+	defer cancel()
+	client := probe.NewLocalHTTPClient(3 * time.Second)
+	sem := make(chan struct{}, descriptionWorkers)
+	var wg sync.WaitGroup
+	for addr, s := range out {
+		sem <- struct{}{}
+		wg.Add(1)
+		go func() {
+			defer func() { <-sem; wg.Done() }()
+			for _, loc := range s.locations {
+				if ctx.Err() != nil {
+					return
+				}
+				if !safeLocation(loc, addr) {
+					continue
+				}
+				if d, err := fetchDescription(ctx, client, loc); err == nil {
+					s.Devices = append(s.Devices, d)
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }
 
 // parseSSDP records one M-SEARCH reply (an HTTP response over UDP).

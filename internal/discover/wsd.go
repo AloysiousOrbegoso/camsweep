@@ -75,7 +75,9 @@ func parseProbeMatch(data []byte) (ONVIFInfo, bool) {
 	for _, m := range env.Matches {
 		for _, t := range strings.Fields(m.Types) {
 			t = cleanText(t)
-			info.Types = appendUnique(info.Types, t)
+			if len(info.Types) < 20 {
+				info.Types = appendUnique(info.Types, t)
+			}
 			if strings.HasSuffix(t, "NetworkVideoTransmitter") {
 				info.VideoTransmitter = true
 			}
