@@ -19,10 +19,14 @@ export interface Device {
   score: number
   reasons: Reason[]
   facts: Fact[]
+  mac: string
+  vendor: string
+  randomized: boolean
 }
 
 export interface NetworkView {
   when: string
+  at: string // RFC 3339
   interface: string
   address: string
   ranges: string
@@ -38,6 +42,15 @@ export interface AccessPoint {
   name: string
   facts: string
   flags: string[]
+  label: string
+  bssid: string
+  vendor: string
+  signalDbm: number // 0 = unknown
+  signalEstimated: boolean
+  channel: number
+  band: string
+  security: string // empty = unknown
+  connected: boolean
 }
 
 export interface WifiView {
@@ -63,6 +76,7 @@ export interface ScanResult {
 export interface NetworkInfo {
   interface: string
   address: string
+  router: string // empty if unknown
   wifiName: string
   ranges: string
   addresses: number

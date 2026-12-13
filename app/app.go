@@ -39,6 +39,7 @@ type App struct {
 type NetworkInfo struct {
 	Interface string   `json:"interface"`
 	Address   string   `json:"address"`
+	Router    string   `json:"router"` // empty if unknown
 	WifiName  string   `json:"wifiName"`
 	Ranges    string   `json:"ranges"`
 	Addresses int      `json:"addresses"`
@@ -80,6 +81,9 @@ func (a *App) Network() NetworkInfo {
 	}
 	out.Interface = info.Interface
 	out.Address = info.Addr.String()
+	if info.Gateway.IsValid() {
+		out.Router = info.Gateway.String()
+	}
 
 	plan, err := netinfo.PlanScan(info, "")
 	if err != nil {

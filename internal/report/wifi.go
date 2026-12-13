@@ -68,15 +68,20 @@ func writeNetwork(b *strings.Builder, n wifi.Network) {
 }
 
 func networkName(n wifi.Network) string {
+	name := networkLabel(n)
+	if n.Connected {
+		name += "  (the network you are on)"
+	}
+	return name
+}
+
+func networkLabel(n wifi.Network) string {
 	name := quote(n.SSID)
 	switch {
 	case n.Hidden:
 		name = "(hidden name)"
 	case n.SSID == "":
 		name = "(name not available)"
-	}
-	if n.Connected {
-		name += "  (the network you are on)"
 	}
 	return name
 }
