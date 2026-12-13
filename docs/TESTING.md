@@ -17,7 +17,7 @@ Each expected result below is marked:
 - **From code**: read from the source at that commit and not yet seen on real
   hardware. A difference is a finding: record it.
 
-Nothing has been observed on macOS or Linux, over Wi-Fi, on a guest or
+Nothing has been observed on macOS or Linux, with `scan` over a Wi-Fi connection, on a guest or
 client-isolated network, or against a real camera.
 
 Scoring and the report come from
@@ -78,7 +78,7 @@ The Windows results were observed from Git Bash.
 | --- | --- | --- |
 | `camsweep version` | `camsweep dev`, exit 0 | observed |
 | `camsweep scan --help` | flags `--cidr`, `--iface`, `--json`, `--reverse-dns`, `--timeout` (default `1m0s`), `--verbose`; exit 0 | observed |
-| `camsweep wifi` | a list of nearby networks, exit 0; see [section 8](#8-nearby-wi-fi) | observed |
+| `camsweep wifi` | a list of nearby networks, exit 0; see [section 8](#8-nearby-wi-fi) | observed, commit `060fefe` |
 | `camsweep scan --timeout 0` | `Error: --timeout must be positive, e.g. 60s` | observed |
 | `camsweep scan --cidr nonsense` | `Error: --cidr "nonsense" is not a valid range such as 192.168.1.0/24` | observed |
 | `camsweep scan --cidr 10.0.0.0/16` | `Error: --cidr 10.0.0.0/16 is too large; the largest range CamSweep scans is a /22 (1024 addresses)` | observed |
