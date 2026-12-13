@@ -67,3 +67,15 @@ func TestUnknownCommand(t *testing.T) {
 		t.Error("unknown command: expected an error")
 	}
 }
+
+// Reverse DNS can leave the local network, so it must stay opt-in.
+func TestReverseDNSOffByDefault(t *testing.T) {
+	cmd, _, err := newRootCmd().Find([]string{"scan"})
+	if err != nil {
+		t.Fatalf("find scan: %v", err)
+	}
+	flag := cmd.Flags().Lookup("reverse-dns")
+	if flag == nil || flag.DefValue != "false" {
+		t.Fatalf("--reverse-dns must exist and default to false, got %+v", flag)
+	}
+}
