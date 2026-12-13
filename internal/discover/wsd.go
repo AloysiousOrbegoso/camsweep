@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
-	"encoding/xml"
 	"fmt"
 	"net/netip"
 	"strings"
@@ -66,9 +65,7 @@ func parseProbeMatch(data []byte) (ONVIFInfo, bool) {
 			XAddrs string `xml:"XAddrs"`
 		} `xml:"Body>ProbeMatches>ProbeMatch"`
 	}
-	dec := xml.NewDecoder(bytes.NewReader(data))
-	dec.Strict = false
-	if err := dec.Decode(&env); err != nil || len(env.Matches) == 0 {
+	if err := newXMLDecoder(bytes.NewReader(data)).Decode(&env); err != nil || len(env.Matches) == 0 {
 		return ONVIFInfo{}, false
 	}
 	var info ONVIFInfo

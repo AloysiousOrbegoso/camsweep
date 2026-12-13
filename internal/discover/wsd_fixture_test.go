@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestFixtureParseProbeMatchTruncated(t *testing.T) {
@@ -36,10 +37,22 @@ func TestFixtureParseProbeMatchFlood(t *testing.T) {
 }
 
 func TestFixtureParseProbeMatchDeclaredEncoding(t *testing.T) {
-	t.Skip("bug: wsd.go parseProbeMatch sets no CharsetReader, so a ProbeMatch declaring e.g. " +
-		"ISO-8859-1 is dropped and the strongest camera signal is lost")
 	doc := strings.Replace(string(fixture(t, "wsd_probematch.xml")), `encoding="UTF-8"`, `encoding="ISO-8859-1"`, 1)
 	if m, ok := parseProbeMatch([]byte(doc)); !ok || !m.VideoTransmitter {
 		t.Errorf("ok=%v, got %+v", ok, m)
+	}
+}
+
+func TestFixtureParseProbeMatchInvalidBytes(t *testing.T) {
+	doc := strings.Replace(string(fixture(t, "wsd_probematch.xml")), "onvif://", "onvif://www.onvif.org/name/Cam\xe9ra onvif://", 1)
+	if utf8.ValidString(doc) {
+		t.Fatal("fixture has no scope to damage")
+	}
+	m, ok := parseProbeMatch([]byte(doc))
+	if !ok || !m.VideoTransmitter {
+		t.Fatalf("ok=%v, got %+v", ok, m)
+	}
+	for _, s := range m.Scopes {
+		fixtureShowable(t, "scope", s)
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding/xml"
 	"io"
 	"net/http"
 	"net/netip"
@@ -153,10 +152,7 @@ func parseDescription(r io.Reader) (UPnPDevice, error) {
 	var doc struct {
 		Device UPnPDevice `xml:"device"`
 	}
-	dec := xml.NewDecoder(r)
-	dec.Strict = false
-	dec.CharsetReader = func(_ string, in io.Reader) (io.Reader, error) { return in, nil }
-	if err := dec.Decode(&doc); err != nil {
+	if err := newXMLDecoder(r).Decode(&doc); err != nil {
 		return UPnPDevice{}, err
 	}
 	d := doc.Device
