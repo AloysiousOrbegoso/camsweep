@@ -159,3 +159,17 @@ func connectionBSSID(b []byte) string {
 	}
 	return net.HardwareAddr(b[offAddr : offAddr+6]).String()
 }
+
+// connectionSSID reads the network name from a WLAN_CONNECTION_ATTRIBUTES, or
+// returns "" when not connected.
+func connectionSSID(b []byte) string {
+	const connected, offState, offLen, offName = 1, 0, 520, 524
+	if len(b) < offName+32 || binary.LittleEndian.Uint32(b[offState:]) != connected {
+		return ""
+	}
+	n := binary.LittleEndian.Uint32(b[offLen:])
+	if n > 32 {
+		return ""
+	}
+	return string(b[offName : offName+int(n)])
+}

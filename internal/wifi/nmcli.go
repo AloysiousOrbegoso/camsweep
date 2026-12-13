@@ -59,3 +59,13 @@ func parseNmcli(out string) []Network {
 	}
 	return nets
 }
+
+// parseActiveSSID reads the columns ACTIVE,SSID and returns the name in use.
+func parseActiveSSID(out string) string {
+	for _, line := range strings.Split(out, "\n") {
+		if f := splitTerse(strings.TrimRight(line, "\r")); len(f) == 2 && f[0] == "yes" {
+			return f[1]
+		}
+	}
+	return ""
+}

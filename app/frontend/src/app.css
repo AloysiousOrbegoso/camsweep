@@ -1,0 +1,275 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --text: #16191d;
+  --muted: #4d5562;
+  --line: #767f8c;
+  --card: #f2f4f7;
+  --accent: #0b57a4;
+  --on-accent: #ffffff;
+  --warn: #fdf0d2;
+  --on-warn: #4a3000;
+  --likely: #9f1b1b;
+  --on-likely: #ffffff;
+  --worth: #f2c14e;
+  --on-worth: #2b1d00;
+  --unlikely: #dfe3e8;
+  --on-unlikely: #1d232b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15181c;
+    --text: #eceef1;
+    --muted: #b3bac4;
+    --line: #7d8694;
+    --card: #20252b;
+    --accent: #8ec2ff;
+    --on-accent: #0b1a2c;
+    --warn: #43330c;
+    --on-warn: #ffe6ad;
+    --likely: #ffb4ab;
+    --on-likely: #4a0505;
+    --unlikely: #3a414b;
+    --on-unlikely: #eceef1;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  font-weight: 700;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+main {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h1 {
+  font-size: 1.6rem;
+}
+
+h1:focus {
+  outline: none;
+}
+
+h2 {
+  font-size: 1.2rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+button {
+  font: inherit;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+button.big {
+  padding: 0.8rem 1.6rem;
+  font-size: 1.15rem;
+}
+
+button.link {
+  border-color: transparent;
+}
+
+button.link[aria-current] {
+  border-color: var(--line);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.status:empty {
+  margin: 0;
+}
+
+.card {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--card);
+}
+
+.card.warning {
+  background: var(--warn);
+  color: var(--on-warn);
+}
+
+.card.attention {
+  border: 2px solid var(--accent);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+[role='tab'] {
+  border-color: transparent;
+  border-radius: 0.4rem 0.4rem 0 0;
+}
+
+[role='tab'][aria-selected='true'] {
+  border-color: var(--line);
+  border-bottom: 3px solid var(--accent);
+  font-weight: 600;
+}
+
+.list {
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  text-align: left;
+}
+
+.grow {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 10rem;
+}
+
+.detail {
+  margin: 0;
+  padding: 0 1rem 0.75rem 1rem;
+  border-top: 1px solid var(--line);
+}
+
+ul.detail {
+  padding-left: 2rem;
+  padding-top: 0.5rem;
+}
+
+.plain {
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip.likely {
+  border-color: var(--likely);
+  background: var(--likely);
+  color: var(--on-likely);
+}
+
+.chip.worth {
+  border-color: var(--worth);
+  background: var(--worth);
+  color: var(--on-worth);
+}
+
+.chip.unlikely {
+  border-color: var(--unlikely);
+  background: var(--unlikely);
+  color: var(--on-unlikely);
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0 0 0.4rem 1rem;
+}
+
+.steps li[aria-current] {
+  font-weight: 700;
+}
+
+.steps .muted {
+  margin-left: 0.75rem;
+}
+
+progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.checklist {
+  padding: 0;
+  list-style: none;
+}

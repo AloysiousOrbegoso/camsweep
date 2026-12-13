@@ -12,6 +12,7 @@ import (
 	"github.com/AloysiousOrbegoso/camsweep/internal/probe"
 	"github.com/AloysiousOrbegoso/camsweep/internal/scan"
 	"github.com/AloysiousOrbegoso/camsweep/internal/score"
+	"github.com/AloysiousOrbegoso/camsweep/internal/wifi"
 )
 
 // Role labels for devices whose identity is known for sure.
@@ -162,6 +163,21 @@ func WriteJSON(w io.Writer, r Result) error {
 	return enc.Encode(r)
 }
 
+// WriteCombinedJSON writes a network scan and a Wi-Fi scan as one document.
+// Either may be nil.
+func WriteCombinedJSON(w io.Writer, r *Result, nearby *wifi.Result) error {
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	err := enc.Encode(struct {
+		Network *Result      `json:"network"`
+		Wifi    *wifi.Result `json:"wifi"`
+	}{r, nearby})
+	if err != nil {
+		return fmt.Errorf("writing JSON: %w", err)
+	}
+	return nil
+}
+
 // WriteText writes r for people: each device's score, the reasons for it and the
 // facts behind them.
 func WriteText(w io.Writer, r Result) error {
@@ -241,6 +257,23 @@ func wrap(text string, width int) string {
 }
 
 func writeDevice(b *strings.Builder, d Device) {
+	fmt.Fprintf(b, "\n%s\n", strings.Join(identity(d), "  "))
+	if d.Role == RoleSelf {
+		return
+	}
+	if v := d.Verdict; v != nil {
+		fmt.Fprintf(b, "    %s (score %d of 100)\n", v.Band, v.Score)
+		for _, reason := range v.Reasons {
+			fmt.Fprintf(b, "      %+4d  %s\n", reason.Points, reason.Text)
+		}
+	}
+	for _, f := range facts(d) {
+		fmt.Fprintf(b, "    %-12s %s\n", f.Label+":", f.Text)
+	}
+}
+
+// identity names a device: its address, hardware address and what it is.
+func identity(d Device) []string {
 	mac := d.MAC
 	if mac == "" {
 		mac = "hardware address unknown"
@@ -256,20 +289,21 @@ func writeDevice(b *strings.Builder, d Device) {
 	case d.MAC != "":
 		head = append(head, "maker unknown")
 	}
-	fmt.Fprintf(b, "\n%s\n", strings.Join(head, "  "))
-	if d.Role == RoleSelf {
-		return
-	}
-	if v := d.Verdict; v != nil {
-		fmt.Fprintf(b, "    %s (score %d of 100)\n", v.Band, v.Score)
-		for _, reason := range v.Reasons {
-			fmt.Fprintf(b, "      %+4d  %s\n", reason.Points, reason.Text)
-		}
-	}
+	return head
+}
 
+// Fact is one thing a device revealed about itself.
+type Fact struct {
+	Label string `json:"label"`
+	Text  string `json:"text"`
+}
+
+// facts lists what a device revealed, in the order the reports show it.
+func facts(d Device) []Fact {
+	var out []Fact
 	line := func(label, text string) {
 		if text != "" {
-			fmt.Fprintf(b, "    %-12s %s\n", label+":", text)
+			out = append(out, Fact{label, text})
 		}
 	}
 	line("Names", strings.Join(d.Hostnames, ", "))
@@ -310,6 +344,7 @@ func writeDevice(b *strings.Builder, d Device) {
 	if d.MDNS != nil {
 		line("Bonjour", strings.Join(append(append([]string{}, d.MDNS.Services...), quoteAll(d.MDNS.Instances)...), ", "))
 	}
+	return out
 }
 
 func describeHTTP(h probe.HTTPInfo) string {

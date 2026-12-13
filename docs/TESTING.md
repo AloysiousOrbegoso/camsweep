@@ -1,8 +1,8 @@
 # Manual test plan for real hardware
 
 The unit tests replay captured and hand-written responses. This plan checks what
-they cannot: whether `camsweep scan` and `camsweep wifi` find real cameras on
-real networks, on Windows, macOS and Linux.
+they cannot: whether `camsweep scan`, `camsweep wifi` and the desktop app find
+real cameras on real networks, on Windows, macOS and Linux.
 
 Test only on networks you own or have permission to test, with your own devices.
 CamSweep never logs in and never pulls video, and no test here asks you to. Set
@@ -297,6 +297,46 @@ Check each of these:
 
 The output contains names and addresses of your neighbors' networks. Do not
 commit or post it.
+
+## 9. Desktop app
+
+Build it as described under [Building from source](../README.md#building-from-source).
+The scan is the same code as `camsweep scan` and `camsweep wifi`, so the
+camera checks above apply to it too.
+
+**Observed** on 2026-12-14 on Windows 11, with a build of the commit that added
+the app, on a home network with no test camera present:
+
+- The window opens, and the Home, Scanning, Results and About screens appear.
+- A network scan lists devices with their scores, and nearby Wi-Fi networks are
+  listed on their own tab. The Cancel button is shown while it runs.
+
+**Observed** in a browser against `wails dev` on the same computer (the same
+screens and Go code, not the native window):
+
+- Cancel stops the scan and says that nothing new was recorded.
+- Rows expand to show the reasons, and tabs and rows work from the keyboard.
+- The What to do next screen includes the physical checklist.
+- Dark and light mode, and a window 480 by 700.
+
+Not yet observed:
+
+- Saving a report through the native dialog, in any of the three formats.
+- Cancel pressed in the native window.
+- The client isolation notice and a device scoring 25 or more.
+- macOS and Linux: whether the app builds and starts, the system prompts it
+  triggers, and the screens.
+
+Check each of these:
+
+- Compare the devices and scores with `camsweep scan` run straight afterwards.
+- Save each format, open the file, and confirm it matches the screen. Cancel the
+  dialog once.
+- Use every screen with the keyboard only.
+- Switch the system between light and dark while the app is open.
+- With Wireshark, confirm that starting the app and saving a report make no
+  connection from CamSweep outside the local network. Record anything WebView2
+  itself sends.
 
 ## Results
 

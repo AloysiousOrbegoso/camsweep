@@ -11,11 +11,12 @@ in to anything or sending anything off your computer.**
 
 A free, open-source desktop app that helps travellers (rental, Airbnb and hotel guests) look for
 hidden cameras on the Wi-Fi network they are connected to, and flags suspicious nearby Wi-Fi
-networks. It is planned for Windows, macOS and Linux.
+networks. It is meant for Windows, macOS and Linux; so far it has only been run on Windows.
 
-> **Status: early development.** `camsweep scan` lists the devices on your network and scores how
-> much each one looks like a camera, with the reasons. The scoring has not been tested against real
-> cameras, so it can miss a camera or flag something harmless. Do not rely on it yet.
+> **Status: early development.** The desktop app and the command line list the devices on your
+> network and score how much each one looks like a camera, with the reasons. The scoring has not
+> been tested against real cameras, so it can miss a camera or flag something harmless. Do not rely
+> on it yet.
 
 ## Contents
 
@@ -44,6 +45,9 @@ camsweep scan
 
 `go install` puts the program in Go's `bin` folder (usually `~/go/bin`, or `%USERPROFILE%\go\bin`
 on Windows). If your shell can't find `camsweep`, add that folder to your `PATH`.
+
+That gives you the command line. To build the desktop app, see
+[Building from source](#building-from-source).
 
 ## What it does, and what it won't do
 
@@ -111,11 +115,25 @@ flowchart LR
    port associated with cameras). Signs of another kind of device take points away (it is your router,
    a printer, TV or speaker, or it uses a private address as phones do). The score puts it in one of
    three bands: **Unlikely** (0 to 24), **Worth checking** (25 to 59) or **Likely camera** (60 to 100).
-5. **Report.** Show the results as text or JSON, highest score first. If nothing but your router and
+5. **Report.** Show the results on screen, as text or as JSON, highest score first. If nothing but your router and
    your own computer showed up, the report warns that the network is probably hiding devices from
    each other, so the result means very little.
 
 ## Usage
+
+### Desktop app
+
+- **Scan this network** finds and scores the devices, then lists nearby Wi-Fi networks. You can
+  cancel it.
+- **Scan nearby Wi-Fi** does only the Wi-Fi part.
+- The results show each score with its reasons, and say so when the network seems to be hiding
+  devices.
+- **What to do next** covers checking the room by hand, covering or unplugging a device,
+  documenting it and who to contact.
+- You can save a report as a web page, text or JSON. A report contains network names and hardware
+  addresses, so share it with care.
+
+### Command line
 
 ```
 camsweep scan [--iface en0] [--cidr 192.168.1.0/24] [--timeout 60s] [--json] [--verbose] [--reverse-dns]
@@ -142,15 +160,18 @@ your network.
 
 ## Privacy
 
-- **Nothing leaves your device.** CamSweep does not upload scan results. The hardware-maker
+- **Nothing is uploaded.** CamSweep does not send scan results anywhere. The hardware-maker
   lookup uses a copy of the public IEEE registry built into the app, not an online service.
 - **No telemetry.** No analytics, no crash reporting, no "phone home" and no update checks.
 - **No accounts.** You don't sign up for anything.
-- **Results stay with you.** CamSweep prints results to your screen. It only writes them to a file
-  if you redirect the output yourself.
+- **Results stay with you.** CamSweep shows results on your screen. It writes them to a file only
+  when you save a report in the app, or redirect the command's output yourself.
+- **The window on Windows.** The desktop app draws its screens with Microsoft Edge WebView2, a part
+  of Windows. CamSweep loads only its own built-in files into it. WebView2 is Microsoft's software
+  and follows your Windows privacy settings.
 
-The only network traffic `camsweep scan` makes is on the local network you are connected to, to find
-the devices on it. `camsweep wifi` asks your computer to scan for networks, as it does when you open
+The only network traffic a network scan makes is on the local network you are connected to, to find
+the devices on it. A Wi-Fi scan asks your computer to scan for networks, as it does when you open
 the list of Wi-Fi networks; it does not connect to any of them. The one exception you can switch on yourself is `--reverse-dns` (see
 [Usage](#usage)).
 
@@ -172,15 +193,15 @@ monitors and smart speakers can look similar. Read the reasons CamSweep gives, c
 contact the host or the booking platform if you are still worried.
 
 **Does it need administrator or root rights?**
-Not for `camsweep scan` today. It uses ordinary network connections and reads the neighbour table
+Not for a network scan today. It uses ordinary network connections and reads the neighbour table
 your computer already keeps.
 
 **Will the host or other guests know I ran a scan?**
 Possibly. The scan sends a small amount of ordinary traffic to every address on the local network,
 and a network monitoring tool could notice that. It does not log in to or change anything.
 
-**When will there be a desktop app and downloads?**
-The desktop app is Phase 5 and ready-made releases are Phase 6. See [Progress](#progress).
+**When will there be downloads?**
+Ready-made releases are Phase 6. Until then, build from source. See [Progress](#progress).
 
 ## Progress
 
@@ -189,17 +210,34 @@ The desktop app is Phase 5 and ready-made releases are Phase 6. See [Progress](#
 - [x] Phase 2: identification (vendor lookup, mDNS/SSDP/WS-Discovery, port probes, banners)
 - [x] Phase 3: scoring and report (rules, bands, reasons, coverage check, JSON/text output)
 - [x] Phase 4: nearby Wi-Fi (`camsweep wifi`; macOS and Linux not yet run on hardware)
-- [ ] Phase 5: desktop GUI (Wails)
+- [x] Phase 5: desktop app (Wails; run on Windows only)
 - [ ] Phase 6: release (GoReleaser, builds, docs, `v0.1.0`)
 
 ## Building from source
 
-Requires Go (see `go.mod` for the version).
+The command line needs only Go (see `go.mod` for the version):
 
 ```
 go build ./cmd/camsweep
 go test ./...
 ```
+
+The desktop app lives in `app/` and also needs Node.js 24 and the Wails command:
+
+```
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
+cd app
+wails build
+```
+
+The program is written to `app/build/bin/`.
+
+- **Windows:** needs the WebView2 runtime, which Windows 11 includes.
+- **Linux:** install the GTK 3 and WebKitGTK 4.1 development packages (`libgtk-3-dev` and
+  `libwebkit2gtk-4.1-dev` on Ubuntu), and run `wails build -tags webkit2_41`.
+- **macOS:** set `CGO_LDFLAGS="-framework UniformTypeIdentifiers"` before building.
+
+The Linux and macOS steps follow what CI uses; the app has not been run on either.
 
 ## Contributing
 

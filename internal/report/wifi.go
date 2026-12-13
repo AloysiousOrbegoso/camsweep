@@ -26,33 +26,48 @@ func WriteWifiText(w io.Writer, r wifi.Result) error {
 	for _, n := range r.Notices {
 		fmt.Fprintf(&b, "\n%s\n", wrap(n, 76))
 	}
-	flagged := 0
 	for _, n := range r.Networks {
-		if len(n.Flags) > 0 {
-			flagged++
-		}
 		writeNetwork(&b, n)
 	}
 	b.WriteString("\n")
-	summary := ""
-	switch {
-	case len(r.Networks) == 0:
-		summary = "This computer could not see any Wi-Fi networks. That does not mean there are none."
-	case flagged == 0:
-		summary = fmt.Sprintf("Networks seen: %d. Nothing was flagged among the networks this computer "+
-			"could see. A camera can use a network that looks ordinary, or none at all.", len(r.Networks))
-	default:
-		summary = fmt.Sprintf("Networks seen: %d. Flagged: %d. A flag is a hint about where to look, "+
-			"not proof; the network may belong to a neighbor.", len(r.Networks), flagged)
-	}
-	b.WriteString(wrap(summary, 76) + "\n")
+	b.WriteString(wrap(wifiSummary(r.Networks), 76) + "\n")
 	if _, err := io.WriteString(w, b.String()); err != nil {
 		return fmt.Errorf("writing report: %w", err)
 	}
 	return nil
 }
 
+// wifiSummary says what the list of networks does and does not show.
+func wifiSummary(networks []wifi.Network) string {
+	flagged := 0
+	for _, n := range networks {
+		if len(n.Flags) > 0 {
+			flagged++
+		}
+	}
+	switch {
+	case len(networks) == 0:
+		return "This computer could not see any Wi-Fi networks. That does not mean there are none."
+	case flagged == 0:
+		return fmt.Sprintf("Networks seen: %d. Nothing was flagged among the networks this computer "+
+			"could see. A camera can use a network that looks ordinary, or none at all.", len(networks))
+	default:
+		return fmt.Sprintf("Networks seen: %d. Flagged: %d. A flag is a hint about where to look, "+
+			"not proof; the network may belong to a neighbor.", len(networks), flagged)
+	}
+}
+
 func writeNetwork(b *strings.Builder, n wifi.Network) {
+	fmt.Fprintf(b, "\n%s\n", networkName(n))
+	if f := networkFacts(n); len(f) > 0 {
+		fmt.Fprintf(b, "    %s\n", strings.Join(f, ", "))
+	}
+	for _, f := range n.Flags {
+		fmt.Fprintf(b, "    ! %s\n", strings.ReplaceAll(wrap(f.Reason, 70), "\n", "\n      "))
+	}
+}
+
+func networkName(n wifi.Network) string {
 	name := quote(n.SSID)
 	switch {
 	case n.Hidden:
@@ -63,8 +78,10 @@ func writeNetwork(b *strings.Builder, n wifi.Network) {
 	if n.Connected {
 		name += "  (the network you are on)"
 	}
-	fmt.Fprintf(b, "\n%s\n", name)
+	return name
+}
 
+func networkFacts(n wifi.Network) []string {
 	var facts []string
 	switch {
 	case n.SignalDBm == 0:
@@ -76,11 +93,5 @@ func writeNetwork(b *strings.Builder, n wifi.Network) {
 	if n.Channel != 0 {
 		facts = append(facts, fmt.Sprintf("channel %d", n.Channel))
 	}
-	facts = append(facts, nonEmpty(n.Band, n.Security, n.BSSID, n.Vendor)...)
-	if len(facts) > 0 {
-		fmt.Fprintf(b, "    %s\n", strings.Join(facts, ", "))
-	}
-	for _, f := range n.Flags {
-		fmt.Fprintf(b, "    ! %s\n", strings.ReplaceAll(wrap(f.Reason, 70), "\n", "\n      "))
-	}
+	return append(facts, nonEmpty(n.Band, n.Security, n.BSSID, n.Vendor)...)
 }
