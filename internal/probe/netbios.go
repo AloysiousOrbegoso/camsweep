@@ -94,6 +94,8 @@ func NetBIOSName(ctx context.Context, addr netip.Addr, timeout time.Duration) (s
 		deadline = dl
 	}
 	_ = conn.SetDeadline(deadline)
+	stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Now()) })
+	defer stop()
 
 	var idb [2]byte
 	_, _ = rand.Read(idb[:])

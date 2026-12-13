@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // HTTPInfo is what one GET / revealed.
@@ -27,7 +28,10 @@ type HTTPInfo struct {
 	CertIssuer  string `json:"cert_issuer,omitempty"`
 }
 
-const maxBody = 64 << 10
+const (
+	maxBody    = 64 << 10
+	maxHeaders = 64 << 10
+)
 
 // NewLocalHTTPClient returns a client for talking to devices on the local network:
 // no proxy (a proxy would send local traffic off the machine), no redirects,
@@ -45,6 +49,8 @@ func NewLocalHTTPClient(timeout time.Duration) *http.Client {
 			TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
 			TLSHandshakeTimeout: timeout,
 			DisableKeepAlives:   true,
+			// The default allows 10 MiB per device.
+			MaxResponseHeaderBytes: maxHeaders,
 		},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
@@ -69,7 +75,12 @@ func fetchHTTP(ctx context.Context, client *http.Client, host string, port int, 
 		return info, err
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	var body []byte
+	// After "101 Switching Protocols" the body is the raw connection, which the
+	// client timeout no longer closes: reading it could block forever.
+	if resp.StatusCode != http.StatusSwitchingProtocols {
+		body, _ = io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	}
 
 	info.Status = resp.StatusCode
 	info.Server = clean(resp.Header.Get("Server"))
@@ -109,13 +120,14 @@ func authRealm(h string) string {
 	return m[2]
 }
 
-// clean makes device-supplied text safe to show: valid UTF-8, no control
-// characters, single spaces, at most 200 characters.
+// clean makes device-supplied text safe to show: valid UTF-8, no control or
+// bidi-override characters, single spaces, at most 200 characters.
 func clean(s string) string {
 	s = strings.ToValidUTF8(s, "")
 	var b bytes.Buffer
 	for _, r := range s {
-		if r < 0x20 || r == 0x7f {
+		// C0 and C1 controls drive terminals; bidi overrides reorder what is shown.
+		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
 			r = ' '
 		}
 		b.WriteRune(r)

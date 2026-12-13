@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"golang.org/x/net/dns/dnsmessage"
 
@@ -107,10 +108,10 @@ func parseMDNS(from netip.Addr, data []byte, out map[netip.Addr]*MDNSInfo) {
 			}
 			target := r.PTR.String()
 			if strings.HasPrefix(name, "_services._dns-sd._udp") {
-				found.Services = appendUnique(found.Services, trimLocal(target))
+				found.Services = appendName(found.Services, cleanText(trimLocal(target)))
 			} else {
-				found.Services = appendUnique(found.Services, name)
-				found.Instances = appendUnique(found.Instances, instanceName(target))
+				found.Services = appendName(found.Services, cleanText(name))
+				found.Instances = appendName(found.Instances, instanceName(target))
 			}
 		case dnsmessage.TypeSRV:
 			r, err := p.SRVResource()
@@ -118,7 +119,7 @@ func parseMDNS(from netip.Addr, data []byte, out map[netip.Addr]*MDNSInfo) {
 				return err
 			}
 			srvHosts = append(srvHosts, trimLocal(r.Target.String()))
-			found.Instances = appendUnique(found.Instances, instanceName(rh.Name.String()))
+			found.Instances = appendName(found.Instances, instanceName(rh.Name.String()))
 		case dnsmessage.TypeTXT:
 			r, err := p.TXTResource()
 			if err != nil {
@@ -156,15 +157,20 @@ func parseMDNS(from netip.Addr, data []byte, out map[netip.Addr]*MDNSInfo) {
 		}
 	}
 
+	addHost := func(host string) {
+		if host = cleanText(host); host != "" {
+			found.Hostnames = appendName(found.Hostnames, host+".local")
+		}
+	}
 	for host, a := range hostAddr {
 		if a == from {
-			found.Hostnames = appendUnique(found.Hostnames, host+".local")
+			addHost(host)
 		}
 	}
 	if len(found.Hostnames) == 0 {
 		for _, host := range srvHosts {
 			if a, ok := hostAddr[host]; !ok || a == from {
-				found.Hostnames = appendUnique(found.Hostnames, host+".local")
+				addHost(host)
 			}
 		}
 	}
@@ -179,13 +185,13 @@ func parseMDNS(from netip.Addr, data []byte, out map[netip.Addr]*MDNSInfo) {
 		out[from] = cur
 	}
 	for _, s := range found.Hostnames {
-		cur.Hostnames = appendUnique(cur.Hostnames, s)
+		cur.Hostnames = appendName(cur.Hostnames, s)
 	}
 	for _, s := range found.Services {
-		cur.Services = appendUnique(cur.Services, s)
+		cur.Services = appendName(cur.Services, s)
 	}
 	for _, s := range found.Instances {
-		cur.Instances = appendUnique(cur.Instances, s)
+		cur.Instances = appendName(cur.Instances, s)
 	}
 	for _, s := range found.TXT {
 		if len(cur.TXT) < maxTXT {
@@ -194,7 +200,18 @@ func parseMDNS(from netip.Addr, data []byte, out map[netip.Addr]*MDNSInfo) {
 	}
 }
 
-const maxTXT = 20
+const (
+	maxTXT   = 20
+	maxNames = 32 // per list of hostnames, services or instances
+)
+
+// appendName is appendUnique for device-supplied lists, which must stay small.
+func appendName(list []string, s string) []string {
+	if len(list) >= maxNames {
+		return list
+	}
+	return appendUnique(list, s)
+}
 
 func trimLocal(name string) string {
 	return strings.TrimSuffix(strings.TrimSuffix(name, "."), ".local")
@@ -220,7 +237,8 @@ func appendUnique(list []string, s string) []string {
 func cleanText(s string) string {
 	s = strings.ToValidUTF8(s, "")
 	s = strings.Map(func(r rune) rune {
-		if r < 0x20 || r == 0x7f {
+		// C0 and C1 controls drive terminals; bidi overrides reorder what is shown.
+		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
 			return ' '
 		}
 		return r

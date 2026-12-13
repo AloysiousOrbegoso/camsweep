@@ -12,6 +12,14 @@ import (
 	"github.com/AloysiousOrbegoso/camsweep/internal/netinfo"
 )
 
+// Limits on what one query collects, so a flooding device cannot exhaust memory
+// or crowd out the others.
+const (
+	maxRepliesPerSender = 128
+	maxReplies          = 4096
+	maxReplyBytes       = 8 << 20
+)
+
 // packet is one datagram received in reply to a multicast query.
 type packet struct {
 	from netip.Addr
@@ -53,14 +61,24 @@ func askMulticast(ctx context.Context, info *netinfo.Info, group netip.AddrPort,
 	stop := context.AfterFunc(ctx, func() { _ = conn.SetReadDeadline(time.Now()) })
 	defer stop()
 
-	var out []packet
+	var (
+		out   []packet
+		size  int
+		count = map[netip.Addr]int{}
+	)
 	buf := make([]byte, 64<<10)
-	for {
+	for len(out) < maxReplies && size < maxReplyBytes {
 		n, from, err := conn.ReadFromUDPAddrPort(buf)
 		if err != nil {
 			break // deadline or cancellation
 		}
-		out = append(out, packet{from: from.Addr().Unmap(), data: append([]byte(nil), buf[:n]...)})
+		sender := from.Addr().Unmap()
+		if count[sender] >= maxRepliesPerSender {
+			continue
+		}
+		count[sender]++
+		size += n
+		out = append(out, packet{from: sender, data: append([]byte(nil), buf[:n]...)})
 	}
 	return out, nil
 }
