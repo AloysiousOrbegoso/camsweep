@@ -6,3 +6,7 @@
 app/build/bin/
 app/frontend/node_modules/
 app/frontend/dist/
+# Wails build output and generated files
+app/build/
+app/frontend/wailsjs/
+app/frontend/package.json.md5
