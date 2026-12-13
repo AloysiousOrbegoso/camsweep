@@ -144,8 +144,6 @@ func TestFixtureParseMDNSTXTFlood(t *testing.T) {
 }
 
 func TestFixtureParseMDNSControlCharactersInNames(t *testing.T) {
-	t.Skip("bug: mdns.go parseMDNS passes hostnames (A/SRV names) and service types (PTR names) " +
-		"through without cleanText, so a device can put terminal escape sequences in the output")
 	const esc = "\x1b[2J"
 	out := map[netip.Addr]*MDNSInfo{}
 	parseMDNS(fixtureCam, fixtureMDNS(t, func(b *dnsmessage.Builder) error {

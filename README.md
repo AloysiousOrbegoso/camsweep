@@ -14,7 +14,8 @@ hidden cameras on the Wi-Fi network they are connected to, and flags suspicious 
 networks. It is planned for Windows, macOS and Linux.
 
 > **Status: early development.** `camsweep scan` lists the devices on your network with their
-> hardware addresses, but does not yet tell cameras apart from other devices. Do not rely on it yet.
+> hardware addresses, makers, names and open ports, but does not yet score them or say which look
+> like cameras. It has not been tested against real cameras. Do not rely on it yet.
 
 ## Contents
 
@@ -89,7 +90,7 @@ contact the host, the platform you booked through, or the local police.
 ```mermaid
 flowchart LR
     A["Find your network"] --> B["Sweep the subnet + read the neighbour table"]
-    B --> C["Identify each device (planned)"]
+    B --> C["Identify each device"]
     C --> D["Score it, with reasons (planned)"]
     D --> E["Report"]
 ```
@@ -100,12 +101,13 @@ flowchart LR
    address in the range. This makes your computer learn which addresses are in use, which it records
    in its own neighbour (ARP) table. CamSweep then reads that table to list the devices and their
    hardware (MAC) addresses.
-3. **Identify** *(planned, Phase 2)*. Look up the maker from the hardware address and listen for
-   the ways devices describe themselves on a local network (mDNS, SSDP, WS-Discovery), plus a few
-   port checks. No logins and no video.
+3. **Identify.** It looks up the maker from the hardware address, asks devices to describe
+   themselves (mDNS, SSDP, WS-Discovery, NetBIOS), and checks a short list of ports. On open web
+   ports it loads the front page once, and on video-stream ports it sends only an RTSP `OPTIONS`
+   request. No logins and no video.
 4. **Score** *(planned, Phase 3)*. Give each device a score and the plain-language reasons for it.
-5. **Report.** Show the results as text or JSON. Today the report lists the devices found, without
-   scores.
+5. **Report.** Show the results as text or JSON. Today the report lists the devices found and what they
+   said about themselves, without scores.
 
 ## Usage
 
@@ -123,7 +125,7 @@ your network.
 
 ## Privacy
 
-- **Nothing leaves your device.** CamSweep does not upload scan results. The planned hardware-maker
+- **Nothing leaves your device.** CamSweep does not upload scan results. The hardware-maker
   lookup uses a copy of the public IEEE registry built into the app, not an online service.
 - **No telemetry.** No analytics, no crash reporting, no "phone home" and no update checks.
 - **No accounts.** You don't sign up for anything.
@@ -166,7 +168,7 @@ The desktop app is Phase 5 and ready-made releases are Phase 6. See [Progress](#
 
 - [x] Phase 0: scaffold (module, layout, CLI skeleton, CI, licence)
 - [x] Phase 1: discovery (network info, sweep, ARP tables, `camsweep scan` lists hosts)
-- [ ] Phase 2: identification (vendor lookup, mDNS/SSDP/WS-Discovery, port probes, banners)
+- [x] Phase 2: identification (vendor lookup, mDNS/SSDP/WS-Discovery, port probes, banners)
 - [ ] Phase 3: scoring and report (rules, bands, reasons, coverage check, JSON/text output)
 - [ ] Phase 4: nearby Wi-Fi (`camsweep wifi`)
 - [ ] Phase 5: desktop GUI (Wails)
