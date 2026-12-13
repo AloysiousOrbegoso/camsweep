@@ -34,9 +34,23 @@ const wsdProbe = `<?xml version="1.0" encoding="UTF-8"?>` +
 	`<e:Body><d:Probe><d:Types>dn:NetworkVideoTransmitter</d:Types></d:Probe></e:Body>` +
 	`</e:Envelope>`
 
+var wsdGroup = netip.MustParseAddrPort("239.255.255.250:3702")
+
 func queryWSD(ctx context.Context, info *netinfo.Info, plan netinfo.Plan, window time.Duration) (map[netip.Addr]*ONVIFInfo, error) {
+	return QueryONVIF(ctx, info, plan, wsdGroup, window)
+}
+
+// QueryONVIF sends a WS-Discovery probe to target and collects the answers from
+// devices inside plan for window. Run uses the standard multicast group; a
+// single address inside plan can be given instead, which lets tests use a
+// responder on loopback. Any other target is refused, so nothing leaves the
+// local network.
+func QueryONVIF(ctx context.Context, info *netinfo.Info, plan netinfo.Plan, target netip.AddrPort, window time.Duration) (map[netip.Addr]*ONVIFInfo, error) {
+	if target != wsdGroup && !plan.Contains(target.Addr()) {
+		return nil, fmt.Errorf("refusing to probe %s: outside the scanned network", target)
+	}
 	probe := fmt.Sprintf(wsdProbe, newUUID())
-	pkts, err := askMulticast(ctx, info, netip.MustParseAddrPort("239.255.255.250:3702"), 1, []byte(probe), window)
+	pkts, err := askMulticast(ctx, info, target, 1, []byte(probe), window)
 	if err != nil {
 		return nil, err
 	}

@@ -13,9 +13,9 @@ A free, open-source desktop app that helps travellers (rental, Airbnb and hotel 
 hidden cameras on the Wi-Fi network they are connected to, and flags suspicious nearby Wi-Fi
 networks. It is planned for Windows, macOS and Linux.
 
-> **Status: early development.** `camsweep scan` lists the devices on your network with their
-> hardware addresses, makers, names and open ports, but does not yet score them or say which look
-> like cameras. It has not been tested against real cameras. Do not rely on it yet.
+> **Status: early development.** `camsweep scan` lists the devices on your network and scores how
+> much each one looks like a camera, with the reasons. The scoring has not been tested against real
+> cameras, so it can miss a camera or flag something harmless. Do not rely on it yet.
 
 ## Contents
 
@@ -91,7 +91,7 @@ contact the host, the platform you booked through, or the local police.
 flowchart LR
     A["Find your network"] --> B["Sweep the subnet + read the neighbour table"]
     B --> C["Identify each device"]
-    C --> D["Score it, with reasons (planned)"]
+    C --> D["Score it, with reasons"]
     D --> E["Report"]
 ```
 
@@ -105,9 +105,15 @@ flowchart LR
    themselves (mDNS, SSDP, WS-Discovery, NetBIOS), and checks a short list of ports. On open web
    ports it loads the front page once, and on video-stream ports it sends only an RTSP `OPTIONS`
    request. No logins and no video.
-4. **Score** *(planned, Phase 3)*. Give each device a score and the plain-language reasons for it.
-5. **Report.** Show the results as text or JSON. Today the report lists the devices found and what they
-   said about themselves, without scores.
+4. **Score.** Each device except your own computer gets a score from 0 to 100, made of fixed
+   points that are all listed in the report. Camera signs add points (announcing itself as an ONVIF
+   video device, answering on a video-stream port, camera wording in its own descriptions, a maker or
+   port associated with cameras). Signs of another kind of device take points away (it is your router,
+   a printer, TV or speaker, or it uses a private address as phones do). The score puts it in one of
+   three bands: **Unlikely** (0 to 24), **Worth checking** (25 to 59) or **Likely camera** (60 to 100).
+5. **Report.** Show the results as text or JSON, highest score first. If nothing but your router and
+   your own computer showed up, the report warns that the network is probably hiding devices from
+   each other, so the result means very little.
 
 ## Usage
 
@@ -169,7 +175,7 @@ The desktop app is Phase 5 and ready-made releases are Phase 6. See [Progress](#
 - [x] Phase 0: scaffold (module, layout, CLI skeleton, CI, licence)
 - [x] Phase 1: discovery (network info, sweep, ARP tables, `camsweep scan` lists hosts)
 - [x] Phase 2: identification (vendor lookup, mDNS/SSDP/WS-Discovery, port probes, banners)
-- [ ] Phase 3: scoring and report (rules, bands, reasons, coverage check, JSON/text output)
+- [x] Phase 3: scoring and report (rules, bands, reasons, coverage check, JSON/text output)
 - [ ] Phase 4: nearby Wi-Fi (`camsweep wifi`)
 - [ ] Phase 5: desktop GUI (Wails)
 - [ ] Phase 6: release (GoReleaser, builds, docs, `v0.1.0`)

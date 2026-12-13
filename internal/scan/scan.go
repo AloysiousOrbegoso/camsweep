@@ -15,6 +15,7 @@ import (
 	"github.com/AloysiousOrbegoso/camsweep/internal/netinfo"
 	"github.com/AloysiousOrbegoso/camsweep/internal/oui"
 	"github.com/AloysiousOrbegoso/camsweep/internal/probe"
+	"github.com/AloysiousOrbegoso/camsweep/internal/score"
 )
 
 // Stages reported through Options.Progress.
@@ -40,8 +41,8 @@ type Options struct {
 	ReverseDNS bool
 }
 
-// Device is one device and everything learned about it. Nothing here is a
-// verdict; scoring comes later.
+// Device is one device and everything learned about it. Score is the only judgement;
+// everything else is what was observed.
 type Device struct {
 	discover.Host
 	Vendor    oui.Vendor
@@ -50,6 +51,8 @@ type Device struct {
 	OpenPorts []probe.PortSpec
 	HTTP      []probe.HTTPInfo
 	RTSP      []probe.RTSPInfo
+
+	Score *score.Verdict // nil for this computer
 }
 
 // Result is a finished scan.
@@ -120,6 +123,7 @@ func Run(ctx context.Context, opts Options) (*Result, error) {
 		res.Warnings = append(res.Warnings,
 			"The scan hit its time limit before every device was checked, so some details may be missing. Try a longer --timeout.")
 	}
+	rate(devices)
 	res.Devices = devices
 	res.Elapsed = time.Since(started)
 	return res, nil
@@ -198,4 +202,25 @@ func (d Device) Hostnames() []string {
 	add(d.NetBIOS)
 	add(d.DNSName)
 	return out
+}
+
+// rate scores every device except this computer.
+func rate(devices []Device) {
+	for i := range devices {
+		d := &devices[i]
+		if d.IsSelf {
+			continue
+		}
+		v := score.Evaluate(score.Input{
+			IsGateway: d.IsGateway,
+			Vendor:    d.Vendor,
+			OpenPorts: d.OpenPorts,
+			HTTP:      d.HTTP,
+			RTSP:      d.RTSP,
+			MDNS:      d.MDNS,
+			SSDP:      d.SSDP,
+			ONVIF:     d.ONVIF,
+		})
+		d.Score = &v
+	}
 }

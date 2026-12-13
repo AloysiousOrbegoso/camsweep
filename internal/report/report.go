@@ -4,12 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/AloysiousOrbegoso/camsweep/internal/discover"
 	"github.com/AloysiousOrbegoso/camsweep/internal/probe"
 	"github.com/AloysiousOrbegoso/camsweep/internal/scan"
+	"github.com/AloysiousOrbegoso/camsweep/internal/score"
 )
 
 // Role labels for devices whose identity is known for sure.
@@ -26,9 +28,23 @@ type Result struct {
 	Network   Network   `json:"network"`
 	Scanned   []string  `json:"scanned_ranges"`
 	Addresses int       `json:"addresses_scanned"`
-	Devices   []Device  `json:"devices"`
+	Coverage  Coverage  `json:"coverage"`
+	Devices   []Device  `json:"devices"` // most camera-like first, this computer last
 	Notes     []string  `json:"notes,omitempty"`
 }
+
+// Coverage says how much of the network the scan could see.
+type Coverage struct {
+	// IsolationSuspected is set when nothing but the router and this computer
+	// showed up, which usually means the network hides devices from each other.
+	IsolationSuspected bool   `json:"isolation_suspected"`
+	Notice             string `json:"notice,omitempty"`
+}
+
+const isolationNotice = "Nothing but the router and this computer showed up. This network is probably " +
+	"keeping devices hidden from each other (guest or client isolation), so this result means very " +
+	"little: a camera could be connected here without appearing. Also look through the list of nearby " +
+	"Wi-Fi networks for unfamiliar names, and check the room itself for lenses and unexplained devices."
 
 // Network describes the interface the scan ran on.
 type Network struct {
@@ -38,8 +54,11 @@ type Network struct {
 	Gateway   string `json:"gateway,omitempty"`
 }
 
-// Device is one device found on the network and what it revealed.
+// Device is one device found on the network, what it revealed and how
+// camera-like that is.
 type Device struct {
+	*score.Verdict // score, band and reasons; nil for this computer
+
 	IP             string              `json:"ip"`
 	MAC            string              `json:"mac,omitempty"`
 	Role           string              `json:"role,omitempty"`
@@ -87,13 +106,26 @@ func Build(version string, s *scan.Result) Result {
 	for _, d := range s.Devices {
 		r.Devices = append(r.Devices, device(d))
 	}
+	slices.SortStableFunc(r.Devices, func(a, b Device) int { return rank(b) - rank(a) })
+	if !slices.ContainsFunc(r.Devices, func(d Device) bool { return d.Role == "" }) {
+		r.Coverage = Coverage{IsolationSuspected: true, Notice: isolationNotice}
+	}
 	r.Notes = append(r.Notes, s.Plan.Notes...)
 	r.Notes = append(r.Notes, s.Warnings...)
 	return r
 }
 
+// rank orders devices for the report: by score, with unscored ones last.
+func rank(d Device) int {
+	if d.Verdict == nil {
+		return -1
+	}
+	return d.Score
+}
+
 func device(d scan.Device) Device {
 	out := Device{
+		Verdict:        d.Score,
 		IP:             d.IP.String(),
 		Vendor:         d.Vendor.Org,
 		VendorBrand:    d.Vendor.Brand,
@@ -130,7 +162,8 @@ func WriteJSON(w io.Writer, r Result) error {
 	return enc.Encode(r)
 }
 
-// WriteText writes r for people: the facts each device revealed, without verdicts.
+// WriteText writes r for people: each device's score, the reasons for it and the
+// facts behind them.
 func WriteText(w io.Writer, r Result) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Network: %s, this computer is %s (%s)\n", r.Network.Interface, r.Network.Address, r.Network.Subnet)
@@ -139,22 +172,10 @@ func WriteText(w io.Writer, r Result) error {
 	}
 	fmt.Fprintf(&b, "Scanned: %s (%d addresses) in %.1fs\n\n", strings.Join(r.Scanned, ", "), r.Addresses, r.Duration)
 
-	others := 0
-	for _, d := range r.Devices {
-		if d.Role == "" {
-			others++
-		}
+	if r.Coverage.IsolationSuspected {
+		fmt.Fprintf(&b, "IMPORTANT: %s\n\n", wrap(r.Coverage.Notice, 76))
 	}
-	switch others {
-	case 0:
-		b.WriteString("No other devices answered on the parts of the network we could see.\n")
-	case 1:
-		b.WriteString("Found 1 other device.\n")
-	default:
-		fmt.Fprintf(&b, "Found %d other devices.\n", others)
-	}
-	b.WriteString("This version shows what each device revealed about itself. It does not yet judge which ones are cameras.\n")
-
+	writeSummary(&b, r.Devices)
 	for _, d := range r.Devices {
 		writeDevice(&b, d)
 	}
@@ -163,6 +184,60 @@ func WriteText(w io.Writer, r Result) error {
 	}
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+func writeSummary(b *strings.Builder, devices []Device) {
+	var others, likely, worth int
+	for _, d := range devices {
+		if d.Role == "" {
+			others++
+		}
+		if d.Verdict == nil {
+			continue
+		}
+		switch d.Band {
+		case score.BandLikely:
+			likely++
+		case score.BandWorth:
+			worth++
+		}
+	}
+	switch others {
+	case 0:
+		b.WriteString("No other devices answered on the parts of the network we could see.\n")
+	case 1:
+		b.WriteString("Found 1 other device.\n")
+	default:
+		fmt.Fprintf(b, "Found %d other devices.\n", others)
+	}
+	switch {
+	case likely > 0 || worth > 0:
+		fmt.Fprintf(b, "Likely camera: %d. Worth checking: %d.\n", likely, worth)
+		b.WriteString("A score is a hint about where to look, not proof. Find those devices and look at them.\n")
+	case others > 0:
+		b.WriteString("Nothing camera-like was found on the parts of the network we could see.\n")
+		b.WriteString("A camera can still be on another network, or record without using one.\n")
+	}
+}
+
+// wrap breaks text into lines of at most width bytes where words allow.
+func wrap(text string, width int) string {
+	var b strings.Builder
+	n := 0
+	for i, word := range strings.Fields(text) {
+		switch {
+		case i == 0:
+		case n+1+len(word) > width:
+			b.WriteByte('\n')
+			n = 0
+		default:
+			b.WriteByte(' ')
+			n++
+		}
+		b.WriteString(word)
+		n += len(word)
+	}
+	return b.String()
 }
 
 func writeDevice(b *strings.Builder, d Device) {
@@ -184,6 +259,12 @@ func writeDevice(b *strings.Builder, d Device) {
 	fmt.Fprintf(b, "\n%s\n", strings.Join(head, "  "))
 	if d.Role == RoleSelf {
 		return
+	}
+	if v := d.Verdict; v != nil {
+		fmt.Fprintf(b, "    %s (score %d of 100)\n", v.Band, v.Score)
+		for _, reason := range v.Reasons {
+			fmt.Fprintf(b, "      %+4d  %s\n", reason.Points, reason.Text)
+		}
 	}
 
 	line := func(label, text string) {
