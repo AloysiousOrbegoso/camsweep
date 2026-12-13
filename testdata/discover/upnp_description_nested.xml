@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE root [ <!ENTITY maker "Expanded Entity"> ]>
+<root xmlns="urn:schemas-upnp-org:device-1-0">
+  <specVersion><major>1</major><minor>0</minor></specVersion>
+  <URLBase>http://192.0.2.64:49152/</URLBase>
+  <device>
+    <deviceType>urn:schemas-upnp-org:device:Basic:1</deviceType>
+    <friendlyName>
+      Example&#9;Camera
+      &amp; Recorder
+    </friendlyName>
+    <manufacturer>&maker;</manufacturer>
+    <modelName>EX-NVR-200</modelName>
+    <modelNumber>2.0</modelNumber>
+    <UDN>uuid:00000000-0000-4000-8000-000000000000</UDN>
+    <deviceList>
+      <device>
+        <deviceType>urn:schemas-upnp-org:device:MediaServer:1</deviceType>
+        <friendlyName>Embedded Server</friendlyName>
+        <manufacturer>Someone Else</manufacturer>
+        <modelName>EMBEDDED</modelName>
+        <modelDescription>not the root device</modelDescription>
+      </device>
+    </deviceList>
+  </device>
+</root>

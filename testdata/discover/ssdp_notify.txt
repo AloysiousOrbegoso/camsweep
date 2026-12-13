@@ -1,0 +1,7 @@
+NOTIFY * HTTP/1.1
+HOST: 239.255.255.250:1900
+NT: urn:schemas-upnp-org:device:Basic:1
+NTS: ssdp:alive
+SERVER: Linux/3.10 UPnP/1.0 IPCamera/1.0
+LOCATION: http://192.168.1.64:49152/rootDesc.xml
+
