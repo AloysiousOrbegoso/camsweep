@@ -171,6 +171,41 @@ func TestFixtureParseDescriptionInvalidBytes(t *testing.T) {
 	}
 }
 
+func TestFixtureParseDescriptionConnectionHeldOpen(t *testing.T) {
+	for name, head := range map[string]string{
+		"plain":           "",
+		"Latin-1":         `<?xml version="1.0" encoding="ISO-8859-1"?>`,
+		"other":           `<?xml version="1.0" encoding="GB2312"?>`,
+		"invalid unnamed": "",
+	} {
+		t.Run(name, func(t *testing.T) {
+			friendly := "Camera"
+			if name != "plain" {
+				friendly = "Cam\xe9ra"
+			}
+			// The device sends the document, then stays silent without closing.
+			pr, pw := io.Pipe()
+			defer pw.Close()
+			go io.WriteString(pw, head+"<root><device><friendlyName>"+friendly+
+				"</friendlyName><modelName>EX-CAM-100</modelName></device></root>")
+
+			done := make(chan UPnPDevice, 1)
+			go func() {
+				d, _ := parseDescription(pr)
+				done <- d
+			}()
+			select {
+			case d := <-done:
+				if d.ModelName != "EX-CAM-100" {
+					t.Errorf("got %+v", d)
+				}
+			case <-time.After(2 * time.Second):
+				t.Error("waited for the device to close the connection")
+			}
+		})
+	}
+}
+
 func TestFixtureParseSSDPIgnoresNonReplies(t *testing.T) {
 	cam := netip.MustParseAddr("192.168.1.64")
 	out := map[netip.Addr]*SSDPInfo{}

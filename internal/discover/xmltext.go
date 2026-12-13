@@ -1,52 +1,60 @@
 package discover
 
 import (
-	"bytes"
+	"bufio"
 	"encoding/xml"
 	"io"
-	"strings"
+	"regexp"
 	"unicode/utf8"
 )
 
-// decodeXML reads an XML reply from a device. Cheap devices often send text that
-// is not UTF-8, sometimes without saying so. Losing an accented or Chinese name
-// is acceptable; losing the whole reply, and the model and type in it, is not.
-func decodeXML[T any](data []byte) (T, error) {
-	v, err := decodeXMLOnce[T](data)
-	if err != nil {
-		// Bytes that are not UTF-8 become U+FFFD; markup and ASCII text survive.
-		v, err = decodeXMLOnce[T](bytes.ToValidUTF8(data, []byte("�")))
-	}
-	return v, err
-}
-
-func decodeXMLOnce[T any](data []byte) (T, error) {
-	var v T
-	dec := xml.NewDecoder(bytes.NewReader(data))
+// newXMLDecoder reads an XML reply from a device. Cheap devices often send text
+// that is not UTF-8, sometimes without saying so. Losing an accented or Chinese
+// name is acceptable; losing the whole reply, and the model and type in it, is
+// not. The input is converted as it arrives, so a device that keeps the
+// connection open after the document does not delay the result.
+func newXMLDecoder(r io.Reader) *xml.Decoder {
+	dec := xml.NewDecoder(&utf8Reader{in: bufio.NewReader(r)})
 	dec.Strict = false
-	dec.CharsetReader = charsetReader
-	err := dec.Decode(&v)
-	return v, err
+	// utf8Reader has already converted the text, whatever encoding it declares.
+	dec.CharsetReader = func(_ string, in io.Reader) (io.Reader, error) { return in, nil }
+	return dec
 }
 
-// charsetReader converts a declared encoding to UTF-8. Latin-1 and its relatives
-// are converted byte for byte; any other encoding keeps only what is valid UTF-8.
-// It never refuses an encoding, as that would drop the reply.
-func charsetReader(label string, in io.Reader) (io.Reader, error) {
-	b, err := io.ReadAll(in)
-	if err != nil {
-		return nil, err
-	}
-	switch strings.ToLower(label) {
-	case "iso-8859-1", "iso_8859-1", "latin1", "l1", "us-ascii", "windows-1252", "cp1252":
-		// Some devices declare Latin-1 but send UTF-8, so valid UTF-8 is kept.
-		if !utf8.Valid(b) {
-			runes := make([]rune, len(b))
-			for i, c := range b {
-				runes[i] = rune(c)
+var latin1Declaration = regexp.MustCompile(
+	`(?i)^(?:\x{FEFF})?<\?xml[^>]*encoding\s*=\s*["'](?:iso[-_]8859-1|latin1|l1|us-ascii|windows-1252|cp1252)["']`)
+
+// utf8Reader turns every byte that is not valid UTF-8 into a character: the
+// Latin-1 one if the document declares Latin-1 or a relative, else U+FFFD.
+// Valid UTF-8 is kept even then, as some devices declare the wrong encoding.
+type utf8Reader struct {
+	in      *bufio.Reader
+	head    []byte // start of the document, which holds the declaration
+	pending []byte // converted bytes not yet returned
+}
+
+func (u *utf8Reader) Read(p []byte) (int, error) {
+	// Wait for the first character only; after it, take what has already arrived.
+	for len(u.pending) < len(p) && (len(u.pending) == 0 || u.in.Buffered() > 0) {
+		r, size, err := u.in.ReadRune()
+		if err != nil {
+			if len(u.pending) == 0 {
+				return 0, err
 			}
-			return strings.NewReader(string(runes)), nil
+			break
+		}
+		if r == utf8.RuneError && size == 1 && latin1Declaration.Match(u.head) {
+			// Neither call can fail straight after ReadRune.
+			_ = u.in.UnreadRune()
+			b, _ := u.in.ReadByte()
+			r = rune(b)
+		}
+		u.pending = utf8.AppendRune(u.pending, r)
+		if len(u.head) < 128 {
+			u.head = utf8.AppendRune(u.head, r)
 		}
 	}
-	return bytes.NewReader(bytes.ToValidUTF8(b, []byte("�"))), nil
+	n := copy(p, u.pending)
+	u.pending = u.pending[n:]
+	return n, nil
 }
