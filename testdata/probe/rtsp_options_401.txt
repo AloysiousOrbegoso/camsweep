@@ -1,0 +1,5 @@
+RTSP/1.0 401 Unauthorized
+CSeq: 1
+WWW-Authenticate: Digest realm="Example IPC", nonce="0000"
+Server:   Example	RTSP  Server
+

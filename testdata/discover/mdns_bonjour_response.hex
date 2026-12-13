@@ -1,0 +1,30 @@
+# Synthetic multicast DNS response from a camera, hex encoded; '#' starts a comment.
+# Uses name compression, the cache-flush class bit and record types that are skipped.
+
+# header: response, authoritative; 1 answer, 5 additional
+00 00 84 00 00 00 00 01 00 00 00 05
+
+# PTR _rtsp._tcp.local -> Porch Camera
+05 5f 72 74 73 70 04 5f 74 63 70 05 6c 6f 63 61
+6c 00 00 0c 00 01 00 00 11 94 00 0f 0c 50 6f 72
+63 68 20 43 61 6d 65 72 61 c0 0c
+
+# SRV, cache-flush, port 554
+c0 28 00 21 80 01 00 00 00 78 00 14 00 00 00 00
+02 2a 0b 65 78 61 6d 70 6c 65 2d 63 61 6d c0 17
+
+# TXT, cache-flush
+c0 28 00 10 80 01 00 00 00 78 00 19 0d 6d 64 3d
+45 58 2d 43 41 4d 2d 31 30 30 0a 70 61 74 68 3d
+2f 6c 69 76 65
+
+# AAAA (skipped), cache-flush
+c0 49 00 1c 80 01 00 00 00 78 00 10 fe 80 00 00
+00 00 00 00 02 00 5e ff fe 00 53 01
+
+# A 192.168.1.64, cache-flush
+c0 49 00 01 80 01 00 00 00 78 00 04 c0 a8 01 40
+
+# NSEC (skipped), cache-flush
+c0 49 00 2f 80 01 00 00 00 78 00 08 c0 49 00 04
+40 00 00 08
