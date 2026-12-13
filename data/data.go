@@ -5,7 +5,7 @@ package data
 
 import "embed"
 
-// FS contains oui.csv, camera_vendors.yaml and ports.yaml.
+// FS contains the CSV and YAML reference files listed in README.md.
 //
-//go:embed oui.csv camera_vendors.yaml ports.yaml
+//go:embed oui.csv camera_vendors.yaml camera_ssid_patterns.yaml ports.yaml
 var FS embed.FS

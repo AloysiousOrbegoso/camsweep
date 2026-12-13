@@ -1,0 +1,69 @@
+# Wi-Fi network names used by cameras and smart devices, mostly while they wait
+# to be set up. Patterns are Go regular expressions, matched without regard to
+# case against the whole network name. Keep them narrow: a false alarm makes a
+# nervous traveller distrust every other result.
+#
+# source says where the pattern came from. "search summary" means the page was
+# seen only through a web search result; "not verified" means no vendor or
+# manual was found and the pattern rests on common usage.
+patterns:
+  - label: Smart Life / Tuya
+    regex: '^smartlife([-_ ].*)?$'
+    source: "https://support.tuya.com/en/help/_detail/K9hw4eulwe428 (search summary)"
+  - label: Tuya
+    regex: '^tuya[-_].+$'
+    source: "Tuya device manuals naming Tuya-XXXX (search summary)"
+  - label: EZVIZ camera
+    regex: '^ezviz_.+$'
+    source: "https://support.ezviz.com/faq/278 (search summary)"
+  - label: V380 camera
+    regex: '^mv[-_]?[0-9]{6,}$'
+    source: "https://rovision.ro/wp-content/uploads/2022/03/V380-Pro-英文版说明书2018-12-271.pdf, MV+ID (search summary)"
+  - label: V380 camera
+    regex: '^v380([-_ ].*)?$'
+    source: "V380 manuals naming V380-xxxx (search summary)"
+  - label: iCSee camera
+    regex: '^icsee_.+$'
+    source: "https://www.xvraid.com/how-to/how-to-use-icsee-camera.html (search summary)"
+  - label: Yoosee camera
+    regex: '^gw_ap_.+$'
+    source: "https://www.cctvfirmware.com/guide/how-to-setup-yoosee-camera/ (search summary)"
+  - label: Yoosee camera
+    regex: '^yoosee([-_ ].*)?$'
+    source: "not verified"
+  - label: Blink camera
+    regex: '^blink-[0-9a-z]{4}$'
+    source: "https://support.blinkforhome.com/en_US/setting-up-your-sync-module-2 (search summary)"
+  - label: Ring device
+    regex: '^ring-[0-9a-f]{6}$'
+    source: "https://community.ring.com/conversations/ring-device-tips/unable-to-connect-to-ring-network/66845697bded51044fa4251c (search summary, community post)"
+  - label: Ring device
+    regex: '^ring setup([-_ ].*)?$'
+    source: "not verified"
+  - label: Wyze camera
+    regex: '^wyze[-_].+$'
+    source: "not verified"
+  - label: Arlo camera
+    regex: '^arlo[-_].+$'
+    source: "not verified"
+  - label: Hikvision camera
+    regex: '^hik(vision)?[-_].+$'
+    source: "not verified"
+  - label: Dahua camera
+    regex: '^dahua[-_].+$'
+    source: "not verified"
+  - label: IP camera
+    regex: '^ipcam([-_ 0-9].*)?$'
+    source: "not verified (generic word for IP camera)"
+  - label: IP camera
+    regex: '^ipc([-_]?[0-9]{3,}.*|[-_][0-9a-f]{6,})$'
+    source: "not verified (IPC is trade shorthand for IP camera)"
+  - label: camera
+    regex: '^cam-[0-9a-f]{4,}$'
+    source: "not verified"
+  - label: XMEye camera
+    regex: '^xm[-_]?[0-9]{4,}$'
+    source: "not verified"
+  - label: ESP chip device (common in cheap gadgets)
+    regex: '^esp[-_][0-9a-f]{6}$'
+    source: "not verified (usual default name of Espressif access points)"

@@ -1,8 +1,8 @@
 # Manual test plan for real hardware
 
 The unit tests replay captured and hand-written responses. This plan checks what
-they cannot: whether `camsweep scan` finds real cameras on real networks, on
-Windows, macOS and Linux.
+they cannot: whether `camsweep scan` and `camsweep wifi` find real cameras on
+real networks, on Windows, macOS and Linux.
 
 Test only on networks you own or have permission to test, with your own devices.
 CamSweep never logs in and never pulls video, and no test here asks you to. Set
@@ -17,7 +17,7 @@ Each expected result below is marked:
 - **From code**: read from the source at that commit and not yet seen on real
   hardware. A difference is a finding: record it.
 
-Nothing has been observed on macOS or Linux, over Wi-Fi, on a guest or
+Nothing has been observed on macOS or Linux, with `scan` over a Wi-Fi connection, on a guest or
 client-isolated network, or against a real camera.
 
 Scoring and the report come from
@@ -78,7 +78,7 @@ The Windows results were observed from Git Bash.
 | --- | --- | --- |
 | `camsweep version` | `camsweep dev`, exit 0 | observed |
 | `camsweep scan --help` | flags `--cidr`, `--iface`, `--json`, `--reverse-dns`, `--timeout` (default `1m0s`), `--verbose`; exit 0 | observed |
-| `camsweep wifi` | `Error: wifi: not implemented yet`, exit 1 | observed |
+| `camsweep wifi` | a list of nearby networks, exit 0; see [section 8](#8-nearby-wi-fi) | observed, commit `060fefe` |
 | `camsweep scan --timeout 0` | `Error: --timeout must be positive, e.g. 60s` | observed |
 | `camsweep scan --cidr nonsense` | `Error: --cidr "nonsense" is not a valid range such as 192.168.1.0/24` | observed |
 | `camsweep scan --cidr 10.0.0.0/16` | `Error: --cidr 10.0.0.0/16 is too large; the largest range CamSweep scans is a /22 (1024 addresses)` | observed |
@@ -212,7 +212,7 @@ that it did not appear at all. Also record:
 - False alarms: any ordinary device scoring 25 or more, with its reasons.
 
 For the USB-charger camera, also look at the list of nearby Wi-Fi networks for a
-new name that appears when you plug it in. `camsweep wifi` does not do this yet.
+new name that appears when you plug it in: run `camsweep wifi` before and after.
 
 ## 5. Timing
 
@@ -258,6 +258,45 @@ first three bytes if the vendor matters to a test), IP addresses, Wi-Fi names,
 hostnames, user-given device names, serial numbers, UPnP and ONVIF identifiers,
 cloud device IDs, and locations. Check hex dumps too, where these are easy to
 miss. Never commit the raw capture.
+
+## 8. Nearby Wi-Fi
+
+```sh
+camsweep wifi
+camsweep wifi --json
+```
+
+**Observed** on 2026-12-14 with commit `060fefe` on Windows 11, with the Wi-Fi
+adapter on but not connected:
+
+- The scan took about 4.5 s and listed the same 11 addresses as
+  `netsh wlan show networks mode=bssid` run straight afterwards, on the 2.4 and
+  5 GHz bands, open and WPA2-Personal.
+- One open network with a weak signal was flagged by its `MV` + digits name, the
+  pattern used for V380 cameras. Which device sends it was not checked.
+
+Not yet observed on any hardware:
+
+- macOS (with and without Location Services permission) and Linux (`nmcli`, and
+  `iw` as root).
+- Windows while connected to Wi-Fi: the network you are on should be marked, and
+  strong extra networks from the same router flagged.
+- Windows with location access turned off: expected to print an error that says
+  where to turn it on (**from code**).
+- The `netsh` fallback on a real machine, WPA3 networks, the 6 GHz band.
+- The strong open, strong hidden, camera-maker and same-router flags.
+
+Check each of these:
+
+- Compare the list with the one the operating system shows. Record what is
+  missing on either side.
+- Set each camera to its setup mode (its own hotspot), run the scan and record
+  whether it is flagged, and the exact form of its name with the digits changed.
+- Note false alarms: ordinary networks that were flagged, and why.
+- Confirm that the computer did not join any network.
+
+The output contains names and addresses of your neighbors' networks. Do not
+commit or post it.
 
 ## Results
 
