@@ -79,6 +79,7 @@ export interface NetworkInfo {
   router: string // empty if unknown
   wifiName: string
   ranges: string
+  partOf: string // the whole network when only part of it is scanned, else empty
   addresses: number
   notes: string[]
   error: string
