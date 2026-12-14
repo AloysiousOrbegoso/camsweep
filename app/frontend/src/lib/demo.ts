@@ -38,9 +38,10 @@ const camera = device({
   band: 'Likely camera',
   score: 100,
   reasons: [
-    { points: 70, text: 'Answered a camera discovery request (ONVIF)' },
-    { points: 45, text: 'Offers a video stream (RTSP) on port 554' },
-    { points: 40, text: 'Made by a company that builds cameras' },
+    { points: 70, text: 'announces itself as a network video transmitter (ONVIF, the standard network cameras use)' },
+    { points: 45, text: 'answers video streaming (RTSP) requests on port 554' },
+    { points: 35, text: 'uses the camera-related word "ip camera" in its web page title: "IP Camera"' },
+    { points: 40, text: 'network hardware made by Hikvision, a company known for cameras' },
   ],
   facts: [
     { label: 'Hardware address', text: '44:19:b6:2a:7c:10' },
@@ -57,8 +58,8 @@ const plug = device({
   band: 'Worth checking',
   score: 25,
   reasons: [
-    { points: 15, text: 'Uses a chip common in cheap cameras, plugs and bulbs' },
-    { points: 10, text: 'Port 6668 is open (used by Tuya smart devices)' },
+    { points: 15, text: 'network hardware made by Espressif, whose parts are used in some cameras and many other gadgets' },
+    { points: 10, text: 'has port 6668 open, used by Tuya smart-home devices, which include some cameras' },
   ],
   facts: [{ label: 'Open ports', text: '6668' }],
 })

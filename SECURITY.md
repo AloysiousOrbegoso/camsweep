@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-CamSweep has not had a release yet. Until `v0.1.0`, only the latest code on the `main` branch is
-supported.
+Before the first release, `v0.1.0`, only the latest code on the `main` branch is supported. After
+it, the latest release is.
 
 | Version                        | Supported |
 | ------------------------------ | --------- |

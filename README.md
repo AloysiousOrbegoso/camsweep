@@ -20,6 +20,8 @@ networks. It is meant for Windows, macOS and Linux; so far it has only been run 
 
 ## Contents
 
+- [Screenshots](#screenshots)
+- [Download](#download)
 - [Quick start](#quick-start)
 - [What it does, and what it won't do](#what-it-does-and-what-it-wont-do)
 - [What it can and can't detect](#what-it-can-and-cant-detect)
@@ -33,10 +35,52 @@ networks. It is meant for Windows, macOS and Linux; so far it has only been run 
 - [Security](#security)
 - [Licence](#licence)
 
+## Screenshots
+
+Both show built-in example data, not a real scan.
+
+| Home | Results |
+|---|---|
+| ![CamSweep home screen with a Scan this network button](docs/images/home.png) | ![Results: one device marked Likely camera and one Worth checking, each with reasons](docs/images/results.png) |
+
+## Download
+
+Downloads are on the [releases page](https://github.com/AloysiousOrbegoso/camsweep/releases). If it
+is empty, the first release is not out yet; [build from source](#quick-start) instead. Releases are
+marked as pre-releases while the scoring is untested against real cameras.
+
+| You want | File |
+|---|---|
+| Desktop app, Windows | `camsweep-desktop_<version>_windows_amd64.zip` |
+| Desktop app, macOS (Intel and Apple silicon) | `camsweep-desktop_<version>_macos_universal.zip` |
+| Desktop app, Linux | `camsweep-desktop_<version>_linux_amd64.tar.gz` |
+| Command line | `camsweep_<version>_<system>_<processor>` (`.zip` for Windows, `.tar.gz` otherwise) |
+
+In the command-line names, macOS is `darwin`.
+
+**Check the file.** The builds are not code-signed, so compare the file's SHA-256 checksum with the
+one in `checksums-app.txt` (desktop app) or `checksums.txt` (command line). Use
+`Get-FileHash <file>` on Windows, `shasum -a 256 <file>` on macOS or `sha256sum <file>` on Linux.
+
+**Windows** may show "Windows protected your PC". If the checksum matches, choose **More info**,
+then **Run anyway**. The desktop app needs the WebView2 runtime, which Windows 11 includes.
+
+**macOS** blocks the app the first time. Try to open it, then go to **System Settings > Privacy &
+Security**, scroll down and click **Open Anyway**
+([Apple's instructions](https://support.apple.com/en-us/102445)). For the command line, you can
+instead remove the download mark:
+
+```
+xattr -d com.apple.quarantine ./camsweep
+```
+
+**Linux** needs WebKitGTK 4.1 for the desktop app (`libwebkit2gtk-4.1-0` on Ubuntu). It is built on
+a current Ubuntu, so it may not run on older distributions.
+
 ## Quick start
 
-There are no ready-made downloads yet. If you have Go installed (see [`go.mod`](go.mod) for the
-version), you can build and run CamSweep from source:
+If you have Go installed (see [`go.mod`](go.mod) for the version), you can build and run CamSweep
+from source:
 
 ```
 go install github.com/AloysiousOrbegoso/camsweep/cmd/camsweep@latest
@@ -85,11 +129,16 @@ a result either way.
   devices on the same Wi-Fi from seeing each other
 - devices that are switched off, asleep or out of range while you scan
 
+More detail: [limitations](docs/LIMITATIONS.md) and the
+[physical checklist](docs/PHYSICAL_CHECKLIST.md).
+
 **A clean result is not a guarantee.** "Nothing found" means nothing was found on the parts of the
 network CamSweep could see. If something worries you, check the room physically as well, and
 contact the host, the platform you booked through, or the local police.
 
 ## How it works
+
+The full description, including the score table, is in [HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
 ```mermaid
 flowchart LR
@@ -200,9 +249,6 @@ your computer already keeps.
 Possibly. The scan sends a small amount of ordinary traffic to every address on the local network,
 and a network monitoring tool could notice that. It does not log in to or change anything.
 
-**When will there be downloads?**
-Ready-made releases are Phase 6. Until then, build from source. See [Progress](#progress).
-
 ## Progress
 
 - [x] Phase 0: scaffold (module, layout, CLI skeleton, CI, licence)
@@ -211,7 +257,7 @@ Ready-made releases are Phase 6. Until then, build from source. See [Progress](#
 - [x] Phase 3: scoring and report (rules, bands, reasons, coverage check, JSON/text output)
 - [x] Phase 4: nearby Wi-Fi (`camsweep wifi`; macOS and Linux not yet run on hardware)
 - [x] Phase 5: desktop app (Wails; run on Windows only)
-- [ ] Phase 6: release (GoReleaser, builds, docs, `v0.1.0`)
+- [ ] Phase 6: release (GoReleaser, builds and docs are in place; `v0.1.0` not tagged yet)
 
 ## Building from source
 

@@ -1,0 +1,188 @@
+# Pushing a v* tag publishes a release. Pull requests that touch the release
+# setup, and manual runs, build everything without publishing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .goreleaser.yaml
+      - app/build/**
+      - app/wails.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    name: command line
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Check the tag matches the app version
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          want="$(jq -r .info.productVersion app/wails.json)"
+          case "$TAG" in
+            "v$want" | "v$want"-*) ;;
+            *) echo "tag $TAG does not match productVersion $want in app/wails.json"; exit 1 ;;
+          esac
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean ${{ github.ref_type != 'tag' && '--snapshot' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check the macOS binaries were built with cgo
+        run: |
+          for bin in dist/camsweep-darwin_darwin_*/camsweep; do
+            file "$bin"
+            go version -m "$bin" | grep -q "CGO_ENABLED=1"
+          done
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type != 'tag'
+        with:
+          name: snapshot-cli
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/checksums.txt
+
+  app:
+    name: app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux/amd64
+          - os: macos-latest
+            platform: darwin/universal
+          - os: windows-latest
+            platform: windows/amd64
+    runs-on: ${{ matrix.os }}
+    env:
+      # Signing is skipped unless these secrets exist. See docs/RELEASING.md.
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Set macOS linker flags
+        if: runner.os == 'macOS'
+        run: echo "CGO_LDFLAGS=-framework UniformTypeIdentifiers" >> "$GITHUB_ENV"
+      - name: Install Wails
+        working-directory: app
+        run: go install "github.com/wailsapp/wails/v2/cmd/wails@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
+      - name: Pick the version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=0.0.0-snapshot-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          fi
+      - name: Build the app
+        working-directory: app
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          tags=()
+          if [ "$RUNNER_OS" = Linux ]; then tags=(-tags webkit2_41); fi
+          wails build -clean -trimpath -platform "$PLATFORM" -ldflags "-X main.version=$VERSION" "${tags[@]}"
+      - name: Sign and notarize (macOS)
+        if: runner.os == 'macOS' && env.MACOS_CERTIFICATE != ''
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$password" "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain"
+          app="$(echo app/build/bin/*.app)"
+          codesign --force --deep --options runtime --timestamp --sign "$MACOS_SIGN_IDENTITY" "$app"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "$app"
+      - name: Ad-hoc sign (macOS)
+        if: runner.os == 'macOS' && env.MACOS_CERTIFICATE == ''
+        run: |
+          app="$(echo app/build/bin/*.app)"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+      - name: Package
+        run: |
+          mkdir -p out
+          case "$RUNNER_OS" in
+            Windows)
+              cp LICENSE app/build/bin/
+              (cd app/build/bin && 7z a "../../../out/camsweep-desktop_${VERSION}_windows_amd64.zip" camsweep-app.exe LICENSE)
+              ;;
+            macOS)
+              ditto -c -k --keepParent app/build/bin/*.app "out/camsweep-desktop_${VERSION}_macos_universal.zip"
+              ;;
+            Linux)
+              tar -czf "out/camsweep-desktop_${VERSION}_linux_amd64.tar.gz" -C app/build/bin camsweep-app -C "$GITHUB_WORKSPACE" LICENSE
+              ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ runner.os }}
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    if: github.ref_type == 'tag'
+    needs: [cli, app]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: app-*
+          merge-multiple: true
+          path: out
+      - name: Attach the apps and publish
+        working-directory: out
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum camsweep-desktop_* > checksums-app.txt
+          gh release upload "$TAG" camsweep-desktop_* checksums-app.txt --clobber
+          gh release edit "$TAG" --draft=false
