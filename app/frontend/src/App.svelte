@@ -14,12 +14,20 @@
   let network = $state<NetworkInfo | null>(null)
   let results = $state<ScanResult | null>(null)
   let progress = $state<Progress | null>(null)
+  let found = $state<number | null>(null) // devices that answered, once known
   let tab = $state<'network' | 'wifi'>('network')
   let wifiOnly = $state(false)
   let cancelling = $state(false)
   let message = $state('')
+  let scanName = $state('') // the network's name when the scan started
+  let scanStarted = $state(0)
+  let finished = $state('') // when the results arrived
+  // Room checklist ticks, kept for as long as CamSweep is open.
+  let ticks = $state<Record<string, boolean>>({})
 
-  let flagged = $derived((results?.view.network?.flagged ?? 0) + (results?.view.wifi?.flagged ?? 0))
+  let flagged = $derived(
+    (results?.view.network?.flagged ?? 0) + (results?.view.wifi?.flagged ?? 0),
+  )
 
   async function refresh() {
     try {
@@ -30,7 +38,10 @@
   }
 
   onMount(() => {
-    const stop = onProgress((p) => (progress = p))
+    const stop = onProgress((p) => {
+      progress = p
+      if (p.stage === 'identifying devices') found = p.total
+    })
     refresh()
     return stop
   })
@@ -44,18 +55,22 @@
   async function scan(onlyWifi: boolean) {
     message = ''
     progress = null
+    found = null
     wifiOnly = onlyWifi
     cancelling = false
+    scanName = network?.wifiName ?? ''
+    scanStarted = Date.now()
     screen = 'scanning'
     try {
-      const out = onlyWifi ? await backend().ScanWifi() : await backend().ScanNetwork()
+      const out = await (onlyWifi ? backend().ScanWifi() : backend().ScanNetwork())
       if (out.cancelled) {
         show('home')
         message = 'Scan cancelled. Nothing new was recorded.'
         return
       }
       results = out
-      tab = onlyWifi ? 'wifi' : 'network'
+      finished = new Date().toISOString()
+      tab = !out.view.network && out.view.wifi ? 'wifi' : 'network'
       screen = 'results'
     } catch (e) {
       show('home')
@@ -73,35 +88,35 @@
   <span class="brand">CamSweep</span>
   {#if screen !== 'scanning'}
     <nav aria-label="Main">
-      <button class="link" aria-current={screen === 'home' ? 'page' : undefined} onclick={() => show('home')}>
-        Home
-      </button>
+      <button aria-current={screen === 'home' ? 'page' : undefined} onclick={() => show('home')}>Home</button>
       {#if results}
-        <button class="link" aria-current={screen === 'results' ? 'page' : undefined} onclick={() => show('results')}>
-          Results
-        </button>
+        <button aria-current={screen === 'results' ? 'page' : undefined} onclick={() => show('results')}>Results</button>
       {/if}
-      <button class="link" aria-current={screen === 'next' ? 'page' : undefined} onclick={() => show('next')}>
-        What to do next
-      </button>
-      <button class="link" aria-current={screen === 'about' ? 'page' : undefined} onclick={() => show('about')}>
-        About
-      </button>
+      <button aria-current={screen === 'next' ? 'page' : undefined} onclick={() => show('next')}>What to do next</button>
+      <button aria-current={screen === 'about' ? 'page' : undefined} onclick={() => show('about')}>About</button>
     </nav>
   {/if}
 </header>
 
-<main>
-  <p class="status" role="status">{message}</p>
-
+<main class:wide={screen === 'results' || screen === 'next' || screen === 'about'}>
   {#if screen === 'home'}
-    <Home {network} onscan={() => scan(false)} onwifi={() => scan(true)} />
+    <Home {network} {message} onscan={() => scan(false)} onwifi={() => scan(true)} onrefresh={refresh} />
   {:else if screen === 'scanning'}
-    <Scanning {progress} {wifiOnly} {cancelling} oncancel={cancel} />
+    <Scanning {progress} {found} {wifiOnly} {cancelling} name={scanName} started={scanStarted} oncancel={cancel} />
   {:else if screen === 'results' && results}
-    <Results {results} bind:tab onnext={() => show('next')} />
+    <Results
+      {results}
+      {wifiOnly}
+      {finished}
+      name={scanName}
+      bind:tab
+      onnext={() => show('next')}
+      onhome={() => show('home')}
+      onscan={() => scan(false)}
+      onretry={() => scan(wifiOnly)}
+    />
   {:else if screen === 'next'}
-    <Next {flagged} />
+    <Next {flagged} bind:ticks />
   {:else if screen === 'about'}
     <About />
   {/if}

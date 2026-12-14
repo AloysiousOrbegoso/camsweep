@@ -39,8 +39,10 @@ type App struct {
 type NetworkInfo struct {
 	Interface string   `json:"interface"`
 	Address   string   `json:"address"`
+	Router    string   `json:"router"` // empty if unknown
 	WifiName  string   `json:"wifiName"`
 	Ranges    string   `json:"ranges"`
+	PartOf    string   `json:"partOf"` // the whole network, when only part of it is scanned
 	Addresses int      `json:"addresses"`
 	Notes     []string `json:"notes"`
 	Error     string   `json:"error"`
@@ -80,6 +82,9 @@ func (a *App) Network() NetworkInfo {
 	}
 	out.Interface = info.Interface
 	out.Address = info.Addr.String()
+	if info.Gateway.IsValid() {
+		out.Router = info.Gateway.String()
+	}
 
 	plan, err := netinfo.PlanScan(info, "")
 	if err != nil {
@@ -91,6 +96,9 @@ func (a *App) Network() NetworkInfo {
 		ranges[i] = r.String()
 	}
 	out.Ranges = strings.Join(ranges, ", ")
+	if info.Prefix.Bits() < netinfo.MaxScanBits {
+		out.PartOf = info.Prefix.Masked().String()
+	}
 	out.Addresses = plan.Size()
 	out.Notes = append(out.Notes, plan.Notes...)
 	return out
