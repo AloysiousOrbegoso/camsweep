@@ -17,8 +17,32 @@ Each expected result below is marked:
 - **From code**: read from the source at that commit and not yet seen on real
   hardware. A difference is a finding: record it.
 
-Nothing has been observed on macOS or Linux, with `scan` over a Wi-Fi connection, on a guest or
-client-isolated network, or against a real camera.
+Nothing has been observed on macOS, on real Linux hardware, with `scan` over a
+Wi-Fi connection, or on a guest or client-isolated network.
+
+### Linux in a virtual machine (2026-12-16)
+
+Run in WSL2 (Ubuntu 24.04.5, kernel 6.6.87.2-microsoft-standard-WSL2) as root,
+against the virtual LAN in `scripts/fakelan/`: five network namespaces on a
+bridge (router, scanner, a fake camera, a fake printer and a phone with a
+randomized address). The binaries were cross-compiled from Windows.
+
+- **Passed:** every package's unit tests, built for Linux and run there (arp,
+  camsweep, discover, netinfo, oui, probe, report, scan, score, wifi).
+- **Passed:** `TestFakeLANRig`, a full `scan.Run` over a real 10.77.0.0/24
+  subnet. The camera scored 100 "Likely camera" from ONVIF WS-Discovery, RTSP
+  OPTIONS, UPnP text and the Hikvision OUI. The printer, router and
+  randomized-MAC phone scored 0 "Unlikely". Multicast WS-Discovery and SSDP
+  both worked on the virtual bridge.
+- **Passed:** `camsweep scan --iface sc0 --cidr 10.77.0.0/24` produced the same
+  results through the CLI.
+- **Not covered:** `camsweep wifi`. WSL has no Wi-Fi radio and no `nmcli` or
+  `iw`; the CLI fails with a clear error. The `nmcli` parser is covered by unit
+  tests only.
+- **Not covered:** the desktop app on Linux, and real Linux hardware.
+
+The devices in the virtual LAN are modeled on public documentation, so this
+checks the pipeline, not how real cameras behave.
 
 Scoring and the report come from
 [pull request 11](https://github.com/AloysiousOrbegoso/camsweep/pull/11), which
