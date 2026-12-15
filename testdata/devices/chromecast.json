@@ -1,0 +1,31 @@
+{
+  "id": "chromecast",
+  "expect": "Unlikely",
+  "basis": "Google Chromecast: mDNS _googlecast._tcp; Google OUI (low category). Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Google, Inc.",
+      "Brand": "Google",
+      "Category": "low",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 8008,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 8009,
+        "Proto": "tcp"
+      }
+    ],
+    "MDNS": {
+      "services": [
+        "_googlecast._tcp"
+      ],
+      "txt": [
+        "md=Chromecast"
+      ]
+    }
+  }
+}

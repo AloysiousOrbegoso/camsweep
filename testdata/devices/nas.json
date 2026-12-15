@@ -1,0 +1,38 @@
+{
+  "id": "nas",
+  "expect": "Unlikely",
+  "basis": "NAS (Synology/QNAP-style): web UI 5000/5001, SMB/AFP mDNS services. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "",
+      "Brand": "",
+      "Category": "",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 5000,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 443,
+        "Proto": "tcp"
+      }
+    ],
+    "HTTP": [
+      {
+        "port": 5000,
+        "tls": false,
+        "status": 200,
+        "server": "nginx",
+        "title": "DiskStation"
+      }
+    ],
+    "MDNS": {
+      "services": [
+        "_smb._tcp",
+        "_afpovertcp._tcp"
+      ]
+    }
+  }
+}

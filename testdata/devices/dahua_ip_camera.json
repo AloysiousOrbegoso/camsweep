@@ -1,0 +1,49 @@
+{
+  "id": "dahua_ip_camera",
+  "expect": "Likely camera",
+  "basis": "Dahua IP camera: public docs list HTTP 80, RTSP 554, private protocol TCP 37777, ONVIF. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Zhejiang Dahua Technology",
+      "Brand": "Dahua",
+      "Category": "strong",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 80,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 554,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 37777,
+        "Proto": "tcp"
+      }
+    ],
+    "HTTP": [
+      {
+        "port": 80,
+        "tls": false,
+        "status": 200,
+        "title": "WEB SERVICE",
+        "auth_realm": "IPC"
+      }
+    ],
+    "RTSP": [
+      {
+        "port": 554,
+        "status": 200,
+        "server": "Dahua Rtsp Server"
+      }
+    ],
+    "ONVIF": {
+      "network_video_transmitter": true,
+      "types": [
+        "dn:NetworkVideoTransmitter"
+      ]
+    }
+  }
+}

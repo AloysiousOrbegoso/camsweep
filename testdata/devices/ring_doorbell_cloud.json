@@ -1,0 +1,14 @@
+{
+  "id": "ring_doorbell_cloud",
+  "expect": "Worth checking",
+  "basis": "Ring doorbell: cloud-only, no documented local listening ports. Only the strong-vendor OUI is visible. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Ring LLC",
+      "Brand": "Ring",
+      "Category": "strong",
+      "Randomized": false
+    },
+    "OpenPorts": []
+  }
+}

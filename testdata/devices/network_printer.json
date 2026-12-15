@@ -1,0 +1,38 @@
+{
+  "id": "network_printer",
+  "expect": "Unlikely",
+  "basis": "Network printer: IPP/mDNS printer services (_ipp._tcp, _printer._tcp) and an embedded web page on 80/443. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "",
+      "Brand": "",
+      "Category": "",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 80,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 443,
+        "Proto": "tcp"
+      }
+    ],
+    "HTTP": [
+      {
+        "port": 80,
+        "tls": false,
+        "status": 200,
+        "server": "HP HTTP Server",
+        "title": "Printer status"
+      }
+    ],
+    "MDNS": {
+      "services": [
+        "_ipp._tcp",
+        "_printer._tcp"
+      ]
+    }
+  }
+}

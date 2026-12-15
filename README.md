@@ -11,12 +11,12 @@ in to anything or sending anything off your computer.**
 
 A free, open-source desktop app that helps travellers (rental, Airbnb and hotel guests) look for
 hidden cameras on the Wi-Fi network they are connected to, and flags suspicious nearby Wi-Fi
-networks. It is meant for Windows, macOS and Linux; so far it has only been run on Windows.
+networks. It is built for Windows, macOS and Linux; see [what has been tested](#tested-on).
 
 > **Status: early development.** The desktop app and the command line list the devices on your
-> network and score how much each one looks like a camera, with the reasons. The scoring has not
-> been tested against real cameras, so it can miss a camera or flag something harmless. Do not rely
-> on it yet.
+> network and score how much each one looks like a camera, with the reasons. The scoring is checked
+> against modeled devices and a virtual network (see [docs/VALIDATION.md](docs/VALIDATION.md)), not
+> field data, so it can miss a camera or flag something harmless. Do not rely on it yet.
 
 ## Contents
 
@@ -47,7 +47,7 @@ Both show built-in example data, not a real scan.
 
 Downloads are on the [releases page](https://github.com/AloysiousOrbegoso/camsweep/releases). If it
 is empty, the first release is not out yet; [build from source](#quick-start) instead. Releases are
-marked as pre-releases while the scoring is untested against real cameras.
+marked as pre-releases while the scoring has only been checked against modeled devices.
 
 | You want | File |
 |---|---|
@@ -168,6 +168,22 @@ flowchart LR
    your own computer showed up, the report warns that the network is probably hiding devices from
    each other, so the result means very little.
 
+## Tested on
+
+| | Windows | Linux | macOS |
+|---|---|---|---|
+| Network scan (`camsweep scan`) | Tested (wired Ethernet) | Tested in a virtual machine | Untested |
+| Nearby Wi-Fi (`camsweep wifi`) | Tested | Parser tests only | Untested |
+| Desktop app | Tested | Untested | Untested |
+
+- **Linux** was run in WSL2 (Ubuntu 24.04) against a virtual network of fake devices: the unit tests,
+  a full scan and the command line all passed. A virtual machine has no Wi-Fi radio, so the Wi-Fi
+  scan was not run. Details are in [docs/TESTING.md](docs/TESTING.md).
+- **macOS** has not been run at all. It is built and its tests run in CI, and will be checked in a
+  later build. Treat macOS builds as experimental.
+- Scores come from rules checked against modeled devices ([docs/VALIDATION.md](docs/VALIDATION.md)).
+  Nothing here is a guarantee that a given camera will be found.
+
 ## Usage
 
 ### Desktop app
@@ -201,7 +217,7 @@ A flag is a hint about where to look, not proof: the network may belong to a nei
   so fewer checks can run. The command says when that happens. Building the scanner needs cgo.
 - **Linux:** needs NetworkManager (`nmcli`), or `iw` and root.
 
-It has only been run on Windows so far; see the [test plan](docs/TESTING.md#8-nearby-wi-fi).
+The Wi-Fi scan has only been run on Windows; on Linux and macOS it is covered by parser tests only. See [Tested on](#tested-on).
 
 `--reverse-dns` asks your router for device names. It is off by default: CamSweep only asks the
 router, but the router may pass the question, which contains a local address, to a server outside
@@ -283,7 +299,7 @@ The program is written to `app/build/bin/`.
   `libwebkit2gtk-4.1-dev` on Ubuntu), and run `wails build -tags webkit2_41`.
 - **macOS:** set `CGO_LDFLAGS="-framework UniformTypeIdentifiers"` before building.
 
-The Linux and macOS steps follow what CI uses; the app has not been run on either.
+The Linux and macOS steps follow what CI uses; the desktop app has not been run on either.
 
 ## Contributing
 

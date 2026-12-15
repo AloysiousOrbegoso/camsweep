@@ -28,8 +28,12 @@ Only IPv4 is scanned.
 - **False alarms.** Video doorbells, baby monitors, smart displays and some smart plugs can score
   high. A score is a reason to look, not proof.
 - **Missed cameras.** A cheap camera with an unfamiliar chip and no usual ports can score low.
-- **Not yet validated.** The score weights and Wi-Fi name patterns have not been tested against real
-  camera hardware.
+- **Checked on models, not field data.** The score weights are tested against modeled devices and a
+  virtual network (see [VALIDATION.md](VALIDATION.md)). Some cases are known to be wrong: a Tuya
+  smart plug can look like a camera, and some cheap cameras score too low.
+- **Few Wi-Fi name patterns.** Only names whose format was confirmed from a published source are
+  matched (currently Yoosee `GW_AP_...` and Blink `BLINK-xxxx`). Many cameras will not be flagged by
+  name.
 
 ## Wi-Fi check
 
@@ -41,5 +45,12 @@ Only IPv4 is scanned.
 
 ## Testing so far
 
-CamSweep has been run by hand on Windows only. The macOS and Linux versions are built and their
-tests run automatically, but nobody has tried them on real hardware yet.
+| | Windows | Linux | macOS |
+|---|---|---|---|
+| Network scan | Tested (wired) | Tested in a virtual machine | Untested |
+| Nearby Wi-Fi | Tested | Parser tests only | Untested |
+| Desktop app | Tested | Untested | Untested |
+
+Linux was run in a virtual machine with no Wi-Fi radio, so only the network scan was exercised. macOS
+is built and tested in CI but has not been run; it will be checked in a later build and should be
+treated as experimental. Details are in [TESTING.md](TESTING.md).

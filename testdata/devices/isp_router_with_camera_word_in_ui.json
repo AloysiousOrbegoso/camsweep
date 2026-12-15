@@ -1,0 +1,28 @@
+{
+  "id": "isp_router_with_camera_word_in_ui",
+  "expect": "Unlikely",
+  "basis": "Hotel/ISP gateway whose admin page title mentions a camera feature; stress case for keyword rule. Marked gateway. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "",
+      "Brand": "",
+      "Category": "",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 80,
+        "Proto": "tcp"
+      }
+    ],
+    "IsGateway": true,
+    "HTTP": [
+      {
+        "port": 80,
+        "tls": false,
+        "status": 200,
+        "title": "Gateway - IP Camera pass-through settings"
+      }
+    ]
+  }
+}

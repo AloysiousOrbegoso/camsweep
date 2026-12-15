@@ -1,0 +1,14 @@
+{
+  "id": "game_console",
+  "expect": "Unlikely",
+  "basis": "Game console: no listening services in LAN idle state; vendor name not in the camera list. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "",
+      "Brand": "",
+      "Category": "",
+      "Randomized": false
+    },
+    "OpenPorts": []
+  }
+}

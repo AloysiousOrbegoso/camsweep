@@ -1,0 +1,36 @@
+{
+  "id": "video_doorbell_rtsp",
+  "expect": "Likely camera",
+  "basis": "Wi-Fi video doorbell with optional RTSP/ONVIF (e.g. Reolink/Amcrest-style doorbells): RTSP 554 and ONVIF. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Reolink Innovation Limited",
+      "Brand": "Reolink",
+      "Category": "strong",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 554,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 8000,
+        "Proto": "tcp"
+      }
+    ],
+    "RTSP": [
+      {
+        "port": 554,
+        "status": 200,
+        "server": ""
+      }
+    ],
+    "ONVIF": {
+      "network_video_transmitter": true,
+      "types": [
+        "dn:NetworkVideoTransmitter"
+      ]
+    }
+  }
+}

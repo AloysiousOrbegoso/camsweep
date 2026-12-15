@@ -1,0 +1,39 @@
+{
+  "id": "foscam_camera",
+  "expect": "Likely camera",
+  "basis": "Foscam IP camera: docs list HTTP 88 and RTSP 554 (default HTTP port 88). Foscam is not in the IEEE registry, so no vendor match. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "",
+      "Brand": "",
+      "Category": "",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 88,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 554,
+        "Proto": "tcp"
+      }
+    ],
+    "HTTP": [
+      {
+        "port": 88,
+        "tls": false,
+        "status": 200,
+        "title": "IPCam Client",
+        "auth_realm": "IPCam"
+      }
+    ],
+    "RTSP": [
+      {
+        "port": 554,
+        "status": 200,
+        "server": "Foscam RTSP Server"
+      }
+    ]
+  }
+}

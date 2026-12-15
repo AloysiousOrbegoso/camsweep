@@ -1,0 +1,23 @@
+{
+  "id": "ubiquiti_access_point",
+  "expect": "Unlikely",
+  "basis": "Ubiquiti access point: low-category OUI, SSH/HTTPS management. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Ubiquiti Inc",
+      "Brand": "Ubiquiti",
+      "Category": "low",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 22,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 443,
+        "Proto": "tcp"
+      }
+    ]
+  }
+}

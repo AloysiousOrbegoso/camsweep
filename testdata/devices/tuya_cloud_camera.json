@@ -1,0 +1,19 @@
+{
+  "id": "tuya_cloud_camera",
+  "expect": "Worth checking",
+  "basis": "Cheap Tuya/Smart Life cloud camera: Tuya IoT docs describe local control on TCP 6668; most expose no RTSP/ONVIF. Expected best case is a nudge, not certainty. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Tuya Smart Inc.",
+      "Brand": "Tuya",
+      "Category": "medium",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 6668,
+        "Proto": "tcp"
+      }
+    ]
+  }
+}
