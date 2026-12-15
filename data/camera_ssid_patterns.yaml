@@ -14,3 +14,6 @@ patterns:
   - label: Blink Sync Module
     regex: '^blink-[0-9a-z]{4}$'
     source: "verified: https://support.blinkforhome.com/en_US/setting-up-your-sync-module-2 (states BLINK-xxxx, last four of the serial number)"
+  - label: Tuya / Smart Life device in setup mode
+    regex: '^smartlife-[0-9a-z]{4}$'
+    source: "verified: https://grid-connect.com.au/blogs/app-guides/ap-mode-pairing (states SMARTLIFE-XXXX, XXXX alpha-numeric; the page covers lights and plugs, so this marks a Tuya-platform device, not necessarily a camera)"
