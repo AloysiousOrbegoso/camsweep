@@ -9,3 +9,6 @@ app/frontend/dist/
 # Wails build output and generated files
 app/frontend/wailsjs/
 app/frontend/package.json.md5
+
+# Local scratch output
+Claude outputs/
