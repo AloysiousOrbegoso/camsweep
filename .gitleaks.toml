@@ -1,0 +1,6 @@
+# Gitleaks configuration for CamSweep.
+# Extends the upstream default ruleset; add allowlists only for proven false positives.
+title = "CamSweep gitleaks config"
+
+[extend]
+useDefault = true
