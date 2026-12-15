@@ -1,0 +1,19 @@
+# Wi-Fi network names used by cameras while they wait to be set up. Patterns are
+# Go regular expressions, matched without regard to case against the whole
+# network name. Keep them narrow: a false alarm makes a nervous traveller
+# distrust every other result.
+#
+# Every pattern must have a source of the form "verified: <url>", meaning the
+# page was opened and states the network name format. A pattern that could not
+# be backed that way is not listed, and a test enforces this. Misses are
+# accepted over false alarms.
+patterns:
+  - label: Yoosee camera
+    regex: '^gw_ap_.+$'
+    source: "verified: https://www.cctvfirmware.com/guide/how-to-setup-yoosee-camera/ (states the hotspot is GW_AP_xxxxxxx)"
+  - label: Blink Sync Module
+    regex: '^blink-[0-9a-z]{4}$'
+    source: "verified: https://support.blinkforhome.com/en_US/setting-up-your-sync-module-2 (states BLINK-xxxx, last four of the serial number)"
+  - label: Tuya / Smart Life device in setup mode
+    regex: '^smartlife-[0-9a-z]{4}$'
+    source: "verified: https://grid-connect.com.au/blogs/app-guides/ap-mode-pairing (states SMARTLIFE-XXXX, XXXX alpha-numeric; the page covers lights and plugs, so this marks a Tuya-platform device, not necessarily a camera)"

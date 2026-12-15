@@ -1,0 +1,19 @@
+{
+  "id": "echo_speaker",
+  "expect": "Unlikely",
+  "basis": "Amazon Echo: Amazon OUI (low category), no camera-relevant open ports. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Amazon Technologies Inc.",
+      "Brand": "Amazon",
+      "Category": "low",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 55443,
+        "Proto": "tcp"
+      }
+    ]
+  }
+}

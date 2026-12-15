@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root xmlns="urn:schemas-upnp-org:device-1-0">
+  <specVersion><major>1</major><minor>0</minor></specVersion>
+  <device>
+    <deviceType>urn:schemas-upnp-org:device:Basic:1</deviceType>
+    <friendlyName>Example IP Camera</friendlyName>
+    <manufacturer>Example Vision</manufacturer>
+    <modelName>EX-CAM-100</modelName>
+    <modelNumber>100</modelNumber>
+    <modelDescription>Network Camera</modelDescription>
+    <UDN>uuid:00000000-0000-0000-0000-000000000064</UDN>
+    <deviceList>
+      <device><deviceType>urn:schemas-upnp-org:device:Child:1</deviceType><friendlyName>Child</friendlyName></device>
+    </deviceList>
+  </device>
+</root>

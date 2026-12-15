@@ -1,0 +1,19 @@
+{
+  "id": "phone_randomized_mac",
+  "expect": "Unlikely",
+  "basis": "Phone with Private Wi-Fi Address (locally administered MAC) per iOS/Android docs; no open ports. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "",
+      "Brand": "",
+      "Category": "",
+      "Randomized": true
+    },
+    "OpenPorts": [],
+    "MDNS": {
+      "services": [
+        "_companion-link._tcp"
+      ]
+    }
+  }
+}

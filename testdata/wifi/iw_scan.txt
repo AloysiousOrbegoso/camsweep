@@ -1,0 +1,27 @@
+BSS 02:00:00:00:00:01(on wlan0) -- associated
+	freq: 2437
+	capability: ESS Privacy ShortSlotTime (0x0411)
+	signal: -47.00 dBm
+	SSID: Example Home
+	RSN:	 * Version: 1
+		 * Group cipher: CCMP
+		 * Authentication suites: PSK
+	BSS Load:
+		 * station count: 3
+BSS 02:00:00:00:00:02(on wlan0)
+	freq: 5220.0
+	capability: ESS Privacy (0x0011)
+	signal: -61.00 dBm
+	SSID: \x00\x00\x00
+	RSN:	 * Version: 1
+		 * Authentication suites: PSK SAE
+BSS 02:00:00:00:00:03(on wlan0)
+	freq: 2462
+	capability: ESS (0x0401)
+	signal: -80.00 dBm
+	SSID: Caf\xc3\xa9
+BSS 02:00:00:00:00:04(on wlan0)
+	freq: 2412
+	capability: ESS Privacy (0x0011)
+	signal: -70.00 dBm
+	SSID: Old

@@ -1,0 +1,26 @@
+{
+  "id": "wyze_cam",
+  "expect": "Likely camera",
+  "basis": "Wyze Cam: Wyze is a strong camera OUI vendor; stock firmware exposes no ports, optional RTSP firmware serves 554. Modeled with RTSP firmware enabled. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Wyze Labs Inc",
+      "Brand": "Wyze",
+      "Category": "strong",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 554,
+        "Proto": "tcp"
+      }
+    ],
+    "RTSP": [
+      {
+        "port": 554,
+        "status": 200,
+        "server": "Wyze RTSP"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<env:Envelope xmlns:env="http://www.w3.org/2003/05/soap-envelope" xmlns:wsadis="http://schemas.xmlsoap.org/ws/2004/08/addressing" xmlns:d="http://schemas.xmlsoap.org/ws/2005/04/discovery" xmlns:dn="http://www.onvif.org/ver10/network/wsdl" xmlns:tds="http://www.onvif.org/ver10/device/wsdl">
+  <env:Header>
+    <wsadis:MessageID>uuid:11111111-1111-4111-8111-111111111111</wsadis:MessageID>
+    <wsadis:RelatesTo>uuid:22222222-2222-4222-8222-222222222222</wsadis:RelatesTo>
+    <wsadis:Action>http://schemas.xmlsoap.org/ws/2005/04/discovery/ProbeMatches</wsadis:Action>
+  </env:Header>
+  <env:Body>
+    <d:ProbeMatches>
+      <d:ProbeMatch>
+        <wsadis:EndpointReference><wsadis:Address>urn:uuid:33333333-3333-4333-8333-333333333333</wsadis:Address></wsadis:EndpointReference>
+        <d:Types>dn:NetworkVideoTransmitter tds:Device</d:Types>
+        <d:Scopes>onvif://www.onvif.org/type/video_encoder onvif://www.onvif.org/name/EXAMPLE-CAM onvif://www.onvif.org/hardware/EX-CAM-100 onvif://www.onvif.org/location/city/nowhere</d:Scopes>
+        <d:XAddrs>http://192.168.1.64/onvif/device_service</d:XAddrs>
+        <d:MetadataVersion>1</d:MetadataVersion>
+      </d:ProbeMatch>
+    </d:ProbeMatches>
+  </env:Body>
+</env:Envelope>

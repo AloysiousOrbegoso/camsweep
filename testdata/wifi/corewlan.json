@@ -1,0 +1,4 @@
+{"state":"on","currentSsid":"Example Home","currentBssid":"02:00:00:00:00:01","networks":[
+ {"ssid":"Example Home","bssid":"02:00:00:00:00:01","security":"WPA2-Personal","rssi":-48,"channel":6,"band":1},
+ {"ssid":"","bssid":"02:00:00:00:00:02","security":"Open","rssi":-70,"channel":44,"band":2}
+]}

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+testdata/arp/windows_*.txt -text
+testdata/probe/*.txt -text
+testdata/discover/*.txt -text

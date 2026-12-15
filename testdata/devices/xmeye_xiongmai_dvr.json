@@ -1,0 +1,33 @@
+{
+  "id": "xmeye_xiongmai_dvr",
+  "expect": "Likely camera",
+  "known_gap": "Under-scored: port 34567 alone gives 35; the page title 'NETSurveillance WEB' is XMEye's well-known UI but is not in the keyword list, and XiongMai has no registry OUI.",
+  "basis": "XiongMai/XMEye DVR: widely documented TCP 34567 media port, web UI titled NETSurveillance WEB. XiongMai is not in the IEEE registry, so no vendor match. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "",
+      "Brand": "",
+      "Category": "",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 80,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 34567,
+        "Proto": "tcp"
+      }
+    ],
+    "HTTP": [
+      {
+        "port": 80,
+        "tls": false,
+        "status": 200,
+        "server": "uc-httpd 1.0.0",
+        "title": "NETSurveillance WEB"
+      }
+    ]
+  }
+}

@@ -1,0 +1,238 @@
+# Pushing a v* tag builds, attests and signs a DRAFT release. The owner reviews
+# it and publishes it by hand. Pull requests that touch the release setup, and
+# manual runs, build everything without attesting or publishing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .goreleaser.yaml
+      - app/build/**
+      - app/wails.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    name: command line
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: stable
+      - name: Check the tag matches the app version
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          want="$(jq -r .info.productVersion app/wails.json)"
+          case "$TAG" in
+            "v$want" | "v$want"-*) ;;
+            *) echo "tag $TAG does not match productVersion $want in app/wails.json"; exit 1 ;;
+          esac
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean ${{ github.ref_type != 'tag' && '--snapshot' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check the macOS binaries were built with cgo
+        run: |
+          for bin in dist/camsweep-darwin_darwin_*/camsweep; do
+            file "$bin"
+            go version -m "$bin" | grep -q "CGO_ENABLED=1"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ github.ref_type == 'tag' && 'release-cli' || 'snapshot-cli' }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/checksums.txt
+          if-no-files-found: error
+
+  app:
+    name: app (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux/amd64
+          - os: macos-latest
+            platform: darwin/universal
+          - os: windows-latest
+            platform: windows/amd64
+    runs-on: ${{ matrix.os }}
+    env:
+      # Signing is skipped unless these secrets exist. See docs/RELEASING.md.
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: stable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Set macOS linker flags
+        if: runner.os == 'macOS'
+        run: echo "CGO_LDFLAGS=-framework UniformTypeIdentifiers" >> "$GITHUB_ENV"
+      - name: Install Wails
+        working-directory: app
+        run: go install "github.com/wailsapp/wails/v2/cmd/wails@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
+      - name: Pick the version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=0.0.0-snapshot-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          fi
+      - name: Build the app
+        working-directory: app
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          tags=()
+          if [ "$RUNNER_OS" = Linux ]; then tags=(-tags webkit2_41); fi
+          wails build -clean -trimpath -platform "$PLATFORM" -ldflags "-X main.version=$VERSION" "${tags[@]}"
+      - name: Sign and notarize (macOS)
+        if: runner.os == 'macOS' && env.MACOS_CERTIFICATE != ''
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$password" "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain"
+          app="$(echo app/build/bin/*.app)"
+          codesign --force --deep --options runtime --timestamp --sign "$MACOS_SIGN_IDENTITY" "$app"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --apple-id "$APPLE_ID" \
+            --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "$app"
+      - name: Ad-hoc sign (macOS)
+        if: runner.os == 'macOS' && env.MACOS_CERTIFICATE == ''
+        run: |
+          app="$(echo app/build/bin/*.app)"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+      - name: Package
+        run: |
+          mkdir -p out
+          case "$RUNNER_OS" in
+            Windows)
+              cp LICENSE app/build/bin/
+              (cd app/build/bin && 7z a "../../../out/camsweep-desktop_${VERSION}_windows_amd64.zip" camsweep-app.exe LICENSE)
+              ;;
+            macOS)
+              ditto -c -k --keepParent app/build/bin/*.app "out/camsweep-desktop_${VERSION}_macos_universal.zip"
+              ;;
+            Linux)
+              tar -czf "out/camsweep-desktop_${VERSION}_linux_amd64.tar.gz" -C app/build/bin camsweep-app -C "$GITHUB_WORKSPACE" LICENSE
+              ;;
+          esac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: app-${{ runner.os }}
+          path: out/*
+          if-no-files-found: error
+
+  # Runs after every build and holds the only id-token and attestations
+  # permissions. It attests and signs the exact files the build jobs produced.
+  attest:
+    name: attest
+    if: github.ref_type == 'tag'
+    needs: [cli, app]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      attestations: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-cli
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: app-*
+          merge-multiple: true
+          path: dist
+      - name: Checksum the apps
+        working-directory: dist
+        run: sha256sum camsweep-desktop_* > checksums-app.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/checksums.txt
+            dist/checksums-app.txt
+            dist/camsweep_*
+            dist/camsweep-desktop_*
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign the checksum files (keyless)
+        working-directory: dist
+        run: |
+          for f in checksums.txt checksums-app.txt; do
+            cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-extras
+          path: |
+            dist/checksums-app.txt
+            dist/*.sigstore.json
+          if-no-files-found: error
+
+  publish:
+    name: attach to draft release
+    if: github.ref_type == 'tag'
+    needs: [attest]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: app-*
+          merge-multiple: true
+          path: out
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-extras
+          path: out
+      - name: Attach the apps, checksums and signatures
+        working-directory: out
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # The release stays a draft. The owner publishes it by hand after review.
+          gh release upload "$TAG" camsweep-desktop_* checksums-app.txt *.sigstore.json --clobber

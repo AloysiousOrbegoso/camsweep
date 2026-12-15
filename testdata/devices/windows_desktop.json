@@ -1,0 +1,19 @@
+{
+  "id": "windows_desktop",
+  "expect": "Unlikely",
+  "basis": "Windows desktop with a fixed MAC: SMB 445 only. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "",
+      "Brand": "",
+      "Category": "",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 445,
+        "Proto": "tcp"
+      }
+    ]
+  }
+}

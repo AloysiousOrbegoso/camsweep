@@ -1,0 +1,20 @@
+{
+  "id": "tuya_smart_plug",
+  "expect": "Unlikely",
+  "known_gap": "False positive: Tuya OUI + port 6668 is identical to the Tuya camera signal set; indistinguishable by current rules.",
+  "basis": "Tuya smart plug: Tuya platform OUI and local protocol TCP 6668, same as Tuya cameras. Not a camera. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Tuya Smart Inc.",
+      "Brand": "Tuya",
+      "Category": "medium",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 6668,
+        "Proto": "tcp"
+      }
+    ]
+  }
+}

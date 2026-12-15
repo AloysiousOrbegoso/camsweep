@@ -1,0 +1,49 @@
+{
+  "id": "amcrest_camera",
+  "expect": "Likely camera",
+  "basis": "Amcrest IP camera (Dahua-based): HTTP 80, RTSP 554, TCP 37777, ONVIF per Amcrest docs. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Amcrest Industries LLC",
+      "Brand": "Amcrest",
+      "Category": "strong",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 80,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 554,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 37777,
+        "Proto": "tcp"
+      }
+    ],
+    "HTTP": [
+      {
+        "port": 80,
+        "tls": false,
+        "status": 200,
+        "title": "Amcrest",
+        "auth_realm": "AMC"
+      }
+    ],
+    "RTSP": [
+      {
+        "port": 554,
+        "status": 200,
+        "server": "Rtsp Server/3.0"
+      }
+    ],
+    "ONVIF": {
+      "network_video_transmitter": true,
+      "types": [
+        "dn:NetworkVideoTransmitter"
+      ]
+    }
+  }
+}

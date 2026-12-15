@@ -1,0 +1,173 @@
+/* Swiss editorial: type, space and one action colour. No cards, borders or badges. */
+:root {
+  color-scheme: light dark;
+  --ground: #fafaf8;
+  --text: #121316;
+  --text-2: #5c626b;
+  --action: #1f5fd1;
+  --action-hover: #174ba8;
+  --link-hover: #174ba8;
+  --likely: #c2392b;
+  --worth: #946200;
+  --track: #e3e4e6;
+  --sans: 'Geist Sans', system-ui, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, monospace;
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.55;
+  background: var(--ground);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0a0b0d;
+    --text: #f2f2f0;
+    --text-2: #9da2a9;
+    --action: #7fa8ff;
+    --action-hover: #a9c4ff;
+    --link-hover: #b3cbff;
+    --likely: #ff8a7a;
+    --worth: #f2c14e;
+    --track: #23262b;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 24px 48px 40px;
+}
+
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+
+ul, ol { list-style: none; }
+
+h1 {
+  max-width: 720px;
+  font-size: 44px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Headings are focused by the app when a screen appears, not by the user. */
+h1:focus { outline: none; }
+
+/* In a narrow window, avoid leaving one word alone on a heading line. */
+@media (max-width: 560px) {
+  h1 { text-wrap: balance; }
+}
+
+h2 { font-size: 27px; line-height: 1.25; font-weight: 600; }
+
+h3 { font-size: 21px; line-height: 1.4; font-weight: 600; }
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:disabled { color: var(--text-2); cursor: default; }
+
+:focus-visible { outline: 2px solid var(--action); outline-offset: 4px; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 40px;
+}
+
+.brand { font-weight: 600; }
+
+nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+nav button { font-size: 14px; line-height: 1.45; color: var(--text-2); }
+
+nav button:hover, nav button[aria-current='page'] { color: var(--text); }
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  padding-top: 64px;
+}
+
+main.wide { max-width: 840px; }
+
+.lead {
+  max-width: 640px;
+  margin-top: 24px;
+  font-size: 21px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* A label in a 144px column beside its content, stacking when narrow. */
+.row { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+.row > .side { flex: 0 0 144px; }
+
+.row > .body { flex: 1 1 320px; min-width: 0; }
+
+.stack { display: flex; flex-direction: column; gap: 16px; }
+
+.stack.tight { gap: 4px; }
+
+.small { font-size: 14px; line-height: 1.45; }
+
+.quiet { color: var(--text-2); }
+
+.mono { font-family: var(--mono); font-size: 14px; line-height: 1.45; }
+
+.num { font-variant-numeric: tabular-nums; }
+
+.primary {
+  min-height: 56px;
+  padding: 0 40px;
+  border-radius: 4px;
+  background: var(--action);
+  color: var(--ground);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.primary:hover { background: var(--action-hover); }
+
+.link { align-self: flex-start; color: var(--action); text-align: left; }
+
+.link:hover:not(:disabled) { color: var(--link-hover); }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 40px; }
+
+.actions .link { align-self: center; }
+
+dl.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 24px;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+dl.facts dt { color: var(--text-2); }
+
+p.status:empty { display: none; }

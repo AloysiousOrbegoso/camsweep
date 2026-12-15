@@ -1,0 +1,50 @@
+# Command-line builds. The desktop app is built per OS in
+# .github/workflows/release.yml. Run on macOS: the macOS binaries need cgo for
+# the Wi-Fi scan (CoreWLAN).
+version: 2
+project_name: camsweep
+
+builds:
+  - id: camsweep
+    main: ./cmd/camsweep
+    binary: camsweep
+    env: [CGO_ENABLED=0]
+    goos: [linux, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
+  - id: camsweep-darwin
+    main: ./cmd/camsweep
+    binary: camsweep
+    env: [CGO_ENABLED=1]
+    goos: [darwin]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }}"]
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "camsweep_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, README.md]
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "0.0.0-snapshot-{{ .ShortCommit }}"
+
+release:
+  # The release stays a draft. The workflow attaches the desktop apps and the
+  # signatures, and the owner publishes it by hand after review. Keep this true.
+  draft: true
+  # Marked as a prerelease until scoring has been checked against real cameras.
+  prerelease: "true"
+  footer: |
+    These builds are not code-signed, so Windows and macOS will warn before
+    opening them. See "Download" in the README.
+
+    Every file has a build provenance attestation. Verify a download with
+    `gh attestation verify <file> --repo AloysiousOrbegoso/camsweep`.

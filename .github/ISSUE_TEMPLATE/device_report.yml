@@ -1,0 +1,86 @@
+name: Device report
+description: CamSweep missed a camera, or flagged a device that isn't one.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!IMPORTANT]
+        > **Remove personal information before you post.** This issue is public.
+        > Delete or replace **MAC addresses**, **network names (SSIDs)** and **IP addresses**,
+        > as well as serial numbers, hostnames and anything that shows where you are.
+        > For example, write `AA:BB:CC:00:00:01` instead of a real MAC address.
+
+        These reports help improve the detection rules. Thank you.
+
+        If you are worried about a camera where you are staying right now, see SUPPORT.md first.
+
+  - type: dropdown
+    id: report-type
+    attributes:
+      label: What happened?
+      options:
+        - Camera not detected (CamSweep missed it)
+        - False alarm (CamSweep flagged something that isn't a camera)
+    validations:
+      required: true
+
+  - type: input
+    id: brand
+    attributes:
+      label: Brand
+      placeholder: "e.g. the name on the device or its box"
+    validations:
+      required: true
+
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: The model name or number, if you know it.
+    validations:
+      required: false
+
+  - type: textarea
+    id: camsweep-output
+    attributes:
+      label: What CamSweep showed
+      description: Paste the line or lines for this device, with personal information removed.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Anything else
+      description: How the device was connected (Wi-Fi, wired, its own network), and anything else that might help.
+    validations:
+      required: false
+
+  - type: input
+    id: camsweep-version
+    attributes:
+      label: CamSweep version
+      description: The output of `camsweep version`, or the commit you built from.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed MAC addresses, network names (SSIDs) and IP addresses from this report.
+          required: true
