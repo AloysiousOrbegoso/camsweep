@@ -22,7 +22,7 @@ work.
 If a job fails, the release stays a draft. Fix the cause, then re-run the failed jobs, or delete the
 draft and the tag and start again.
 
-Releases are marked as **pre-releases** while the scoring is untested against real cameras. Change
+Releases are marked as **pre-releases** while the scoring has only been checked against modeled devices. Change
 `prerelease` in [`.goreleaser.yaml`](../.goreleaser.yaml) when that changes.
 
 ## Dry run
