@@ -1,0 +1,42 @@
+{
+  "id": "generic_nvr",
+  "expect": "Likely camera",
+  "basis": "Network video recorder: typical docs list HTTP 80, RTSP 554, SDK port 8000 and a web title containing NVR. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Hangzhou Hikvision Digital Technology",
+      "Brand": "Hikvision",
+      "Category": "strong",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 80,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 554,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 8000,
+        "Proto": "tcp"
+      }
+    ],
+    "HTTP": [
+      {
+        "port": 80,
+        "tls": false,
+        "status": 200,
+        "title": "NVR Web Client"
+      }
+    ],
+    "RTSP": [
+      {
+        "port": 554,
+        "status": 200,
+        "server": ""
+      }
+    ]
+  }
+}

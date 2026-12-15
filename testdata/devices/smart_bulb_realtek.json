@@ -1,0 +1,14 @@
+{
+  "id": "smart_bulb_realtek",
+  "expect": "Unlikely",
+  "basis": "Wi-Fi smart bulb on a Realtek chip: medium-category OUI only. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Realtek Semiconductor Corp.",
+      "Brand": "Realtek",
+      "Category": "medium",
+      "Randomized": false
+    },
+    "OpenPorts": []
+  }
+}

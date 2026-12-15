@@ -1,0 +1,24 @@
+{
+  "id": "laptop_randomized_mac",
+  "expect": "Unlikely",
+  "basis": "Laptop with randomized MAC, file sharing service advertised. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "",
+      "Brand": "",
+      "Category": "",
+      "Randomized": true
+    },
+    "OpenPorts": [
+      {
+        "Port": 445,
+        "Proto": "tcp"
+      }
+    ],
+    "MDNS": {
+      "services": [
+        "_smb._tcp"
+      ]
+    }
+  }
+}

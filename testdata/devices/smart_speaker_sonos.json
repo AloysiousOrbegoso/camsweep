@@ -1,0 +1,38 @@
+{
+  "id": "smart_speaker_sonos",
+  "expect": "Unlikely",
+  "basis": "Sonos speaker: UPnP ZonePlayer and _sonos._tcp mDNS. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "",
+      "Brand": "",
+      "Category": "",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 1400,
+        "Proto": "tcp"
+      }
+    ],
+    "SSDP": {
+      "types": [
+        "urn:schemas-upnp-org:device:ZonePlayer:1"
+      ],
+      "devices": [
+        {
+          "device_type": "urn:schemas-upnp-org:device:ZonePlayer:1",
+          "friendly_name": "Kitchen",
+          "manufacturer": "Sonos, Inc.",
+          "model_name": ""
+        }
+      ]
+    },
+    "MDNS": {
+      "services": [
+        "_sonos._tcp",
+        "_spotify-connect._tcp"
+      ]
+    }
+  }
+}

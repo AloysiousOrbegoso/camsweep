@@ -1,0 +1,46 @@
+{
+  "id": "home_router_gateway",
+  "expect": "Unlikely",
+  "basis": "Home router: HTTP admin on 80/443, UPnP InternetGatewayDevice; marked as gateway. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "TP-Link Systems Inc.",
+      "Brand": "TP-Link",
+      "Category": "low",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 80,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 443,
+        "Proto": "tcp"
+      }
+    ],
+    "IsGateway": true,
+    "HTTP": [
+      {
+        "port": 80,
+        "tls": false,
+        "status": 200,
+        "title": "TP-Link Wi-Fi Router"
+      }
+    ],
+    "SSDP": {
+      "server": "Linux UPnP/1.0",
+      "types": [
+        "urn:schemas-upnp-org:device:InternetGatewayDevice:1"
+      ],
+      "devices": [
+        {
+          "device_type": "urn:schemas-upnp-org:device:InternetGatewayDevice:1",
+          "friendly_name": "Router",
+          "manufacturer": "TP-Link",
+          "model_name": ""
+        }
+      ]
+    }
+  }
+}

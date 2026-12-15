@@ -1,0 +1,14 @@
+{
+  "id": "wyze_cam_stock_firmware",
+  "expect": "Worth checking",
+  "basis": "Wyze Cam on stock firmware: vendor OUI only, no listening ports (cloud-only). Strong-vendor OUI is the only signal. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Wyze Labs Inc",
+      "Brand": "Wyze",
+      "Category": "strong",
+      "Randomized": false
+    },
+    "OpenPorts": []
+  }
+}
