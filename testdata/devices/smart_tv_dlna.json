@@ -1,0 +1,39 @@
+{
+  "id": "smart_tv_dlna",
+  "expect": "Unlikely",
+  "basis": "Smart TV: UPnP/DLNA MediaRenderer plus AirPlay/Cast services are standard on consumer TVs. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "",
+      "Brand": "",
+      "Category": "",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 8080,
+        "Proto": "tcp"
+      }
+    ],
+    "SSDP": {
+      "server": "Linux/4.x UPnP/1.0",
+      "types": [
+        "urn:schemas-upnp-org:device:MediaRenderer:1"
+      ],
+      "devices": [
+        {
+          "device_type": "urn:schemas-upnp-org:device:MediaRenderer:1",
+          "friendly_name": "Living Room TV",
+          "manufacturer": "Samsung Electronics",
+          "model_name": "UE55"
+        }
+      ]
+    },
+    "MDNS": {
+      "services": [
+        "_airplay._tcp",
+        "_googlecast._tcp"
+      ]
+    }
+  }
+}

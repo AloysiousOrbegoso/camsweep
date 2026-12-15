@@ -1,0 +1,15 @@
+{
+  "id": "v380_camera",
+  "expect": "Worth checking",
+  "known_gap": "Missed: a cloud-only camera on a generic chip shows only a medium-vendor OUI (15 points), below the 25-point 'Worth checking' floor.",
+  "basis": "V380 Wi-Fi camera: app-driven, cloud-oriented; some builds expose RTSP/web on 554, many expose nothing. Modeled here with no open ports and a generic Realtek chip OUI. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Realtek Semiconductor Corp.",
+      "Brand": "Realtek",
+      "Category": "medium",
+      "Randomized": false
+    },
+    "OpenPorts": []
+  }
+}

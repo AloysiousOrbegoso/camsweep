@@ -1,0 +1,52 @@
+{
+  "id": "reolink_camera",
+  "expect": "Likely camera",
+  "basis": "Reolink PoE/Wi-Fi camera: Reolink docs list RTSP 554, ONVIF 8000, HTTP 80, HTTPS 443. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Reolink Innovation Limited",
+      "Brand": "Reolink",
+      "Category": "strong",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 80,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 443,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 554,
+        "Proto": "tcp"
+      },
+      {
+        "Port": 8000,
+        "Proto": "tcp"
+      }
+    ],
+    "HTTP": [
+      {
+        "port": 80,
+        "tls": false,
+        "status": 200,
+        "title": "Reolink"
+      }
+    ],
+    "RTSP": [
+      {
+        "port": 554,
+        "status": 200,
+        "server": "Reolink Rtsp Server"
+      }
+    ],
+    "ONVIF": {
+      "network_video_transmitter": true,
+      "types": [
+        "dn:NetworkVideoTransmitter"
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "esp32_dev_board",
+  "expect": "Unlikely",
+  "basis": "ESP32/ESP8266 hobby board: Espressif OUI, small web server on 80. Modeled from public documentation; not a field capture.",
+  "input": {
+    "Vendor": {
+      "Org": "Espressif Inc.",
+      "Brand": "Espressif",
+      "Category": "medium",
+      "Randomized": false
+    },
+    "OpenPorts": [
+      {
+        "Port": 80,
+        "Proto": "tcp"
+      }
+    ],
+    "HTTP": [
+      {
+        "port": 80,
+        "tls": false,
+        "status": 200,
+        "title": "ESP Home Node"
+      }
+    ]
+  }
+}
