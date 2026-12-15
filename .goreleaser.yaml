@@ -37,10 +37,14 @@ snapshot:
   version_template: "0.0.0-snapshot-{{ .ShortCommit }}"
 
 release:
-  # The release stays a draft until the desktop apps are attached.
+  # The release stays a draft. The workflow attaches the desktop apps and the
+  # signatures, and the owner publishes it by hand after review. Keep this true.
   draft: true
   # Marked as a prerelease until scoring has been checked against real cameras.
   prerelease: "true"
   footer: |
     These builds are not code-signed, so Windows and macOS will warn before
     opening them. See "Download" in the README.
+
+    Every file has a build provenance attestation. Verify a download with
+    `gh attestation verify <file> --repo AloysiousOrbegoso/camsweep`.
