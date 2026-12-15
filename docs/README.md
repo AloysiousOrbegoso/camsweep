@@ -5,5 +5,5 @@
 - [`PHYSICAL_CHECKLIST.md`](PHYSICAL_CHECKLIST.md): where to look by hand, and what to do if you find something.
 - [`VALIDATION.md`](VALIDATION.md): how the scoring was checked, and what that does not show.
 - [`TESTING.md`](TESTING.md): manual test plan for real hardware.
-- [`RELEASING.md`](RELEASING.md): how releases are built and signed.
+- [`RELEASING.md`](RELEASING.md): how releases are built, attested and verified (the builds are not code-signed).
 - `images/`: screenshots used in the main README (example data).
