@@ -31,7 +31,7 @@ func codes(n Network) string {
 func TestNamePatterns(t *testing.T) {
 	a := analyzer(t)
 	match := []string{
-		"GW_AP_123456", "Blink-AB12", "BLINK-1234",
+		"GW_AP_123456", "Blink-AB12", "BLINK-1234", "SmartLife-A1B2", "SMARTLIFE-1234",
 	}
 	for _, name := range match {
 		if got := codes(a.Analyze([]Network{{SSID: name}})[0]); got != FlagName {
@@ -42,7 +42,7 @@ func TestNamePatterns(t *testing.T) {
 		"", "XMAS_Party", "MVP-Guest", "MV Guest", "CAMPUS-WiFi", "Camelot", "cam-house", "IPCorp",
 		"Ringwood", "Ring-Home", "Blink-182 fans", "Arlos Cafe", "Espresso_Bar", "Hike-Lodge",
 		"Smartlifestyle", "MyHome-5G", "Hikmat_Home", "Arlo's WiFi", "Wyze Guest", "CAMPUS-WIFI",
-		"ESP_Home", "SmartLife-A1B2", "Tuya-1234", "MV12345678", "IPC-1234", "Ring-d644c6",
+		"ESP_Home", "SmartLife-Lounge", "SmartLife-A1B2C", "Tuya-1234", "MV12345678", "IPC-1234", "Ring-d644c6",
 	} {
 		if got := codes(a.Analyze([]Network{{SSID: name}})[0]); got != "" {
 			t.Errorf("%q: flags %q, want none", name, got)
