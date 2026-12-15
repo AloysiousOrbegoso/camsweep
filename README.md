@@ -13,15 +13,19 @@ A free, open-source desktop app that helps travellers (rental, Airbnb and hotel 
 hidden cameras on the Wi-Fi network they are connected to, and flags suspicious nearby Wi-Fi
 networks. It is built for Windows, macOS and Linux; see [what has been tested](#tested-on).
 
-> **Status: early development.** The desktop app and the command line list the devices on your
-> network and score how much each one looks like a camera, with the reasons. The scoring is checked
-> against modeled devices and a virtual network (see [docs/VALIDATION.md](docs/VALIDATION.md)), not
-> field data, so it can miss a camera or flag something harmless. Do not rely on it yet.
+> **Status: pre-release.** The desktop app and the command line list the devices on your network
+> and score how much each one looks like a camera, with the reasons. The scoring rules are
+> transparent (every point is listed in the report and in [HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)),
+> but they have **not yet been validated on real cameras**: they are checked only against modeled
+> devices and a virtual network ([docs/VALIDATION.md](docs/VALIDATION.md)). It can miss a camera or
+> flag something harmless. On macOS and Linux the Wi-Fi scanners and the desktop app are only
+> compiled in CI; they have been run on Windows only (see [Tested on](#tested-on)).
 
 ## Contents
 
 - [Screenshots](#screenshots)
 - [Download](#download)
+- [Verifying your download](#verifying-your-download)
 - [Quick start](#quick-start)
 - [What it does, and what it won't do](#what-it-does-and-what-it-wont-do)
 - [What it can and can't detect](#what-it-can-and-cant-detect)
@@ -45,9 +49,10 @@ Both show built-in example data, not a real scan.
 
 ## Download
 
-Downloads are on the [releases page](https://github.com/AloysiousOrbegoso/camsweep/releases). If it
-is empty, the first release is not out yet; [build from source](#quick-start) instead. Releases are
-marked as pre-releases while the scoring has only been checked against modeled devices.
+Downloads are on the [releases page](https://github.com/AloysiousOrbegoso/camsweep/releases). Every
+release so far is marked **Pre-release**, because the scoring has not been validated on real
+cameras. Open the newest one and look under **Assets**. If you want a stable version, there is none
+yet; you can also [build from source](#quick-start).
 
 | You want | File |
 |---|---|
@@ -56,14 +61,15 @@ marked as pre-releases while the scoring has only been checked against modeled d
 | Desktop app, Linux | `camsweep-desktop_<version>_linux_amd64.tar.gz` |
 | Command line | `camsweep_<version>_<system>_<processor>` (`.zip` for Windows, `.tar.gz` otherwise) |
 
-In the command-line names, macOS is `darwin`.
+In the command-line names, macOS is `darwin`. Please also read [Tested on](#tested-on): the macOS
+and Linux builds have not been run on real hardware.
 
-**Check the file.** The builds are not code-signed, so compare the file's SHA-256 checksum with the
-one in `checksums-app.txt` (desktop app) or `checksums.txt` (command line). Use
-`Get-FileHash <file>` on Windows, `shasum -a 256 <file>` on macOS or `sha256sum <file>` on Linux.
+**The builds are not code-signed.** Code signing is planned but not done yet, so Windows and macOS
+will warn you. Check the file first ([Verifying your download](#verifying-your-download)), then:
 
-**Windows** may show "Windows protected your PC". If the checksum matches, choose **More info**,
-then **Run anyway**. The desktop app needs the WebView2 runtime, which Windows 11 includes.
+**Windows** may show "Windows protected your PC" (SmartScreen). If the checksum matches, choose
+**More info**, then **Run anyway**. The desktop app needs the WebView2 runtime, which Windows 11
+includes.
 
 **macOS** blocks the app the first time. Try to open it, then go to **System Settings > Privacy &
 Security**, scroll down and click **Open Anyway**
@@ -76,6 +82,33 @@ xattr -d com.apple.quarantine ./camsweep
 
 **Linux** needs WebKitGTK 4.1 for the desktop app (`libwebkit2gtk-4.1-0` on Ubuntu). It is built on
 a current Ubuntu, so it may not run on older distributions.
+
+## Verifying your download
+
+Because the builds are unsigned, check that your file is the one the project published.
+
+**1. Compare the checksum.** Each release has a `checksums.txt` (command line) and a
+`checksums-app.txt` (desktop app). Compute your file's SHA-256 and compare it with the matching line:
+
+```
+Get-FileHash -Algorithm SHA256 <file>
+shasum -a 256 <file>
+sha256sum <file>
+```
+
+The first is for Windows PowerShell, the second for macOS and the third for Linux.
+
+**2. Check the build attestation (optional, stronger).** From **v0.1.0-rc.2** on, release files
+carry a signed build attestation from GitHub Actions, which ties the file to this repository's
+release workflow. With the [GitHub CLI](https://cli.github.com/) installed:
+
+```
+gh attestation verify <file> --repo AloysiousOrbegoso/camsweep
+```
+
+A successful check means the file was built by this repository's workflow. It does not mean the
+code is free of bugs, and it does not replace reading the source if you need that assurance.
+Earlier pre-releases (such as v0.1.0-rc.1) have no attestation; use the checksum for those.
 
 ## Quick start
 
@@ -273,7 +306,7 @@ and a network monitoring tool could notice that. It does not log in to or change
 - [x] Phase 3: scoring and report (rules, bands, reasons, coverage check, JSON/text output)
 - [x] Phase 4: nearby Wi-Fi (`camsweep wifi`; macOS and Linux not yet run on hardware)
 - [x] Phase 5: desktop app (Wails; run on Windows only)
-- [ ] Phase 6: release (GoReleaser, builds and docs are in place; `v0.1.0` not tagged yet)
+- [ ] Phase 6: release (GoReleaser, builds and docs are in place; pre-releases only; first stable `v0.1.0` not tagged yet)
 
 ## Building from source
 
