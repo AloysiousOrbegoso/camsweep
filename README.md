@@ -13,6 +13,12 @@ A free, open-source desktop app that helps travellers (rental, Airbnb and hotel 
 hidden cameras on the Wi-Fi network they are connected to, and flags suspicious nearby Wi-Fi
 networks. It is built for Windows, macOS and Linux; see [what has been tested](#tested-on).
 
+**[Download for Windows (.exe)](https://github.com/AloysiousOrbegoso/camsweep/releases/download/v0.1.0-rc.3/camsweep-desktop_0.1.0-rc.3_windows_amd64.zip)**
+· [all downloads and other systems](https://github.com/AloysiousOrbegoso/camsweep/releases)
+
+Unzip it and run `camsweep-app.exe`. The build is not code-signed, so Windows SmartScreen will warn
+you: see [Download](#download). This is a pre-release.
+
 > **Status: pre-release.** The desktop app and the command line list the devices on your network
 > and score how much each one looks like a camera, with the reasons. The scoring rules are
 > transparent (every point is listed in the report and in [HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)),
